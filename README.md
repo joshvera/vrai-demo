@@ -3,62 +3,70 @@
 Two devices count offline. Each submits its absolute count. The server
 keeps each device's maximum so a delayed snapshot cannot erase a person.
 The [Sunday walkthrough](DEMO.md) uses one [Spock](https://github.com/joshvera/vrai)
-model to isolate a server bug and a client bug, then changes the model
-first to flag stale submissions. See the [repair loop](AGENT-LOOP.md) for
-agent prompts. The Swift-to-Rust swap is in the appendix.
+model to isolate a client bug and a server bug, then changes the model first
+to flag stale submissions. See the [speaker notes](PRESENTER.md) and
+[repair loop](AGENT-LOOP.md).
 
-## Run from the root
+## From the repository root
 
-Use macOS 14+, Swift 6.4, Rust with edition 2024, Python 3.9+, Bash and
-a Spock build with `trace drive` protocol 1. The scripts default to
-`.spock/bin/spock`, which `scripts/build-spock.sh` builds from
-[vrai](https://github.com/joshvera/vrai) at the pinned commit (needs Rust 1.97+).
-Override `SPOCK` with another absolute path if needed.
+Use macOS 14+, Swift 6.4, Rust with edition 2024, Python 3.9+, Bash, just,
+Xcode, XcodeGen and an iPhone simulator with iOS 17+. Setup uses the local
+Spock executable or the absolute path in SPOCK. Only a missing installation
+requires a network connection and Rust 1.97+ to build Spock at 5a7939af.
+The rest of the walkthrough is offline. Run one simulator recipe at a time.
 
 ```sh
-scripts/build-spock.sh   # once: builds spock into .spock/bin
-scripts/sizes.sh
-./run --backend swift --model server --seeds 0..200
-./run --backend rust --model system --seeds 0..200
-scripts/swap.sh
+just --list
+just setup
+just check
+just app
 ```
 
-`sizes.sh` checks five bounded configurations and an expected violation
-in a temporary copy. For either backend, `server` drives HTTP submissions.
-`system` also runs two real [ClientCore](ClientCore/) clients with scripted
-loss and reordering. The simulator uses the same core. [Drive](Drive/)
-exchanges actions and observations with Spock.
+The app gets a dedicated loopback server. Leave its terminal running until
+you finish tapping, then press Ctrl-C. The [non-UI checks](SHORTCUTS.md)
+include real HTTP, model and replay checks and a disposable repair fixture.
 
-`./run` builds release binaries, starts a private loopback server on a free
-port, resets it before each seed and stops it on exit. The upper bound is
-exclusive. Campaigns require coverage of all actions and named observations.
-`scripts/swap.sh` runs the same 200 system seeds on Swift then Rust and
-diffs three observed traces. To record your own, set `TALLY_TRACES` to
-an existing empty directory. Use `--base-url http://127.0.0.1:PORT` only
-for a dedicated server you manage yourself. Each reset clears both counts.
+```sh
+just sizes
+just drive
+just drive swift server 867
+just drive rust system 0..200
+just swap
+```
+
+Drive defaults to Swift, system and 0..200 (end excluded). Each seed resets
+a private server. Server drives submit over HTTP. System drives add two real
+[ClientCore](ClientCore/) devices, loss and reordering. Ranges longer than
+one seed require all actions and named observations. Swap compares the same
+200 schedules across servers and diffs three complete traces.
 
 ## Reproduce a failure
 
-```sh
-./run --backend swift --model system --seeds 867..1067 --bug assign
-SPOCK_DRIVE_SEED=867 ./run --backend swift --model system --bug assign
-```
-
-Both commands should exit 14 at step 16. Inspect the seed, inputs, terminal
-payload, trace and offline report in `failures/swift-system-seed867/`.
-`SPOCK_DRIVE_SEED` overrides the range. The flag sets `TALLY_BUG=assign`
-only on a managed server. For the onstage code change use
-`git switch stage/bug-swift` and `scripts/agent-loop.sh swift --dry-run`.
-Substitute `rust` for either demonstration.
+Start on clean main with the local [stage branches](DEMO.md).
 
 ```sh
-fixtures/check.sh
-swift test --package-path Drive
-scripts/check-replay.sh
+just stage bug-client
+just repair client --dry-run
+just explain
+just replay-sim
+just record
+just stage main
+just drive swift system 867
 ```
 
-The replay check expects four divergences and compares each fresh replay's
-inputs and trace byte for byte. See the [HTTP contract](API.md),
-[driver protocol](DRIVER.md), [scope and server checks](SHORTCUTS.md)
-and [speaker notes](PRESENTER.md). A green campaign establishes sampled
-conformance for the fields observed.
+Both phone recipes replay the full saved prefix against the current build.
+The last delivery should show 1 on A while the server holds 2. Recordings
+stay under recordings/. Explain writes a self-contained timeline.html
+beside the trace. Each recipe accepts a failure directory from the Saved
+line, defaulting to the newest divergent report. Reopening a timeline
+doesn't change that order. For a server-only comparison on working main,
+the following drive deliberately exits 14 at step 2.
+
+```sh
+just drive swift server 867 --bug assign
+just explain
+```
+
+See the [HTTP contract](API.md), [driver protocol](DRIVER.md) and
+[limits](SHORTCUTS.md). A green campaign establishes sampled conformance
+for the fields observed.
