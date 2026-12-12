@@ -49,7 +49,7 @@ def snapshot() -> dict[str, str]:
 
 
 def check(original: dict[str, str], current: dict[str, str], target: str) -> None:
-    for name in sorted(original.keys() | current.keys()):
+    for name in sorted(original.keys() | current.keys(), key=lambda path: path == "HEAD"):
         if name != target and original.get(name) != current.get(name):
             sys.exit(f"Repair stopped before replay. Protected path changed: {name}")
     if original[target].split()[0] != current.get(target, "missing").split()[0]:
@@ -59,8 +59,14 @@ def check(original: dict[str, str], current: dict[str, str], target: str) -> Non
 def main() -> int:
     target = sys.argv[1]
     if len(sys.argv) == 2:
-        if git("status", "--porcelain", "--", target) or not Path(target).is_file():
-            sys.exit(f"Start with a clean repair target: {target}")
+        # A rejected contract edit must not become the baseline on restart.
+        contract = ("model", "Drive", "fixtures", "run", "scripts", "ClientCore/Package.swift",
+                    "SwiftServer/Package.swift", "rust-server/Cargo.toml", "rust-server/Cargo.lock")
+        dirty = git("status", "--porcelain", "--untracked-files=all", "--", target, *contract)
+        if dirty:
+            sys.exit(f"Start with a clean contract and repair target. Inspect these paths:\n{dirty}")
+        if not Path(target).is_file():
+            sys.exit(f"Missing repair target: {target}")
         print(json.dumps(snapshot()))
         return 0
 
