@@ -51,6 +51,10 @@ check: _servers sizes fixtures
 sizes:
     scripts/sizes.sh
 
+# Run the local Spock CLI, for example just spock check model/sync.spock --model system.
+spock +args:
+    "${SPOCK:-.spock/bin/spock}" "$@"
+
 # Drive swift or rust with server or system, a seed or an exclusive range.
 drive backend="swift" model="system" seeds="0..200" *options:
     unset SPOCK_DRIVE_SEED; ./run --backend "$1" --model "$2" --seeds "$3" "${@:4}"
@@ -62,6 +66,33 @@ repair target option="":
 # Exercise the repair guard in a disposable clone (--model for Sunday).
 guard option="":
     scripts/check-repair-guard.sh ${1:+"$1"}
+
+# Apply build/fix.patch under the repair guard. Pass client or server and the Saved directory.
+apply-fix target evidence:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case $1 in
+        client) file=ClientCore/Sources/ClientCore/TallyClient.swift ;;
+        server) file=SwiftServer/Sources/SwiftServer/main.swift ;;
+        *) echo "Expected client or server" >&2; exit 2 ;;
+    esac
+    test -f "$2/report.json" || { echo "Pass the Saved failure directory." >&2; exit 2; }
+    edits=$(git status --porcelain --untracked-files=all)
+    [[ -z $edits ]] || { echo "Start clean. Write only build/fix.patch." >&2; exit 1; }
+    baseline=$(python3 scripts/repair-guard.py "$file")
+    python3 scripts/repair-guard.py "$file" "$2" git apply --recount --include="$file" build/fix.patch 3<<< "$baseline"
+    just changes HEAD
+
+# Stash a reviewed, unstaged walkthrough fix before switching to main.
+save-fix:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    edits=$(git status --porcelain --untracked-files=all)
+    case "$edits" in
+        " M ClientCore/Sources/ClientCore/TallyClient.swift"|" M SwiftServer/Sources/SwiftServer/main.swift")
+            git stash push -m "Tally walkthrough fix" -- "${edits:3}" ;;
+        *) echo "Expected only one unstaged Tally implementation edit. See just status." >&2; exit 1 ;;
+    esac
 
 # Show the current branch, edits and local stages.
 status:
