@@ -5,6 +5,8 @@ Sunday's [walkthrough](DEMO.md) uses the following limits.
 | What | Why | Risk | Closes it |
 |---|---|---|---|
 | Both agent calls stop at the prompt. Replay uses the prepared fix on the starting branch. | Offline rehearsal | A branch switch could look like a fresh agent edit | Show the diff and call out the dry run. See the [live loop](AGENT-LOOP.md) for an actual edit. |
+| The guard beat uses a disposable fixture in place of Codex and shows the warm-up log. | Keep the phone sequence offline and avoid a cold build on stage | A prepared edit says nothing about live agent performance | Run the two [live repairs](AGENT-LOOP.md#live-repairs) separately with Codex access. |
+| The repair guard compares local files and the Git index at checkpoints. | Sunday uses a trusted checkout and tools | Temporary edits, compromised builds or a misleading in-scope edit can escape detection | Review the diff and replay in an isolated, clean environment before relying on an untrusted agent. |
 | The Rust swap is an appendix. | Keep ten minutes for developing through the model | Losing parity as the feature evolves | Run `scripts/swap.sh` on both the working branch and `stage/feature-stale`. |
 | The feature flags each late submit with an optional header. | Preserve the compact JSON and existing clients | No historical count or UI indicator. An old server looks like a fresh submit until a stale one arrives. | Require `stale` in both drives and compare full HTTP responses. Seed 867 exercises both cases. |
 | The phone repeats the two decisive deliveries. | Fit the visible failure into four taps and two deliveries | The full seed includes loss, retry and another increment | Replay 867 for the complete schedule. |
