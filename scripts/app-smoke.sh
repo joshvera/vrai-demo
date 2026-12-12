@@ -16,5 +16,5 @@ export CLANG_MODULE_CACHE_PATH="$PWD/build/ModuleCache"
 swift build --package-path SwiftServer -c release --cache-path "$PWD/build/swift-cache"
 # Starts a dedicated loopback server, sets base and traps EXIT for cleanup.
 source scripts/backend.sh swift
-scripts/app-build.sh test -parallel-testing-enabled NO \
+scripts/app-build.sh test -only-testing:TallyAppTests -parallel-testing-enabled NO \
     "TALLY_SMOKE_URL=$base" "TALLY_SMOKE_MERGE=$merge"

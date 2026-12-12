@@ -1,12 +1,12 @@
 # Driving the tally
 
-Run from the repository root. The adapter launches one of these child processes
-with pipes. Use the [HTTP contract](API.md) for either backend.
+Run from the repository root. Drive launches Spock with pipes and requires
+all actions and observed fields for these campaigns. Use the
+[HTTP contract](API.md) for either backend.
 
 ```sh
-SPOCK=.spock/bin/spock   # see scripts/build-spock.sh
-"$SPOCK" trace drive model/sync.spock --model server --seeds 0..100 --steps 20 --require-all-actions --require-fields store.total,store.counts,stale
-"$SPOCK" trace drive model/sync.spock --model system --seeds 0..100 --steps 20 --require-all-actions --require-fields store.total,store.counts,stale,local,sent,ack,display,net.pending
+just drive swift server 0..100
+just drive swift system 0..100
 ```
 
 ## Protocol 1
@@ -86,12 +86,12 @@ oldest message globally and never drops.
 
 ## Rehearsal
 
-For a single seed omit campaign coverage gates. On Spock 5a7939a an in-memory
-adapter with the assignment bug reproduced the 2 to 1 drop at step 16 with
-the command below. Confirm against each backend. The hand-written bug fixture
-isolates the same stale delivery in six actions.
+A single seed omits campaign coverage gates. On working main, assignment
+reproduces the 2 to 1 drop at step 16 (expected exit 14). The hand-written
+bug fixture isolates the same stale delivery in six actions.
 
 ```sh
-SPOCK_DRIVE_SEED=867 "$SPOCK" trace drive model/sync.spock --model system --steps 20
-"$SPOCK" trace check model/sync.spock fixtures/bug.jsonl --model system --json
+just drive swift system 867 --bug assign
+just explain
+just fixtures
 ```

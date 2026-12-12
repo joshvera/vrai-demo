@@ -22,7 +22,11 @@ extension Device {
 
 struct TallyScreen: View {
     // The built-in IPv4 loopback address is a valid ClientCore endpoint.
-    @State private var model = try! TallyModel()
+    @State private var model: TallyModel = {
+        if let address = ProcessInfo.processInfo.environment["TALLY_URL"],
+           let custom = try? TallyModel(address: address) { return custom }
+        return try! TallyModel()
+    }()
     @State private var editing = false
     @State private var address = ""
     @State private var confirmingReset = false

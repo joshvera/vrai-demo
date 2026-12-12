@@ -46,6 +46,16 @@ struct DeviceCard: View {
             ))
             .accessibilityLabel("Offline \(device.name)")
             .font(.subheadline.weight(.medium))
+            if ProcessInfo.processInfo.environment["TALLY_REPLAY_CONTROLS"] == "1" {
+                HStack {
+                    Button("Refresh") { Task { await model.refresh(device) } }
+                        .accessibilityLabel("Refresh \(device.name)")
+                    Button("Retry") { Task { await model.retry(device) } }
+                        .accessibilityLabel("Retry \(device.name)")
+                }
+                .font(.subheadline.bold())
+                .buttonStyle(.bordered)
+            }
             Divider()
             HStack {
                 Text("Server total").font(.subheadline)

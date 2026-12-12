@@ -3,3 +3,4 @@
 /TallyApp/*.xcodeproj/
 /TallyApp/Info.plist
 .spock/
+/recordings/

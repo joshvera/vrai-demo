@@ -22,7 +22,7 @@ for backend in swift rust; do
         args=(--backend "$backend" --model "$model" --bug assign)
         diverge "${args[@]}" --seeds 867..1067
         dir="$TALLY_FAILURES/$backend-$model-seed867"
-        grep -Fx "SPOCK_DRIVE_SEED=867 ./run ${args[*]}" "$TALLY_FAILURES/output"
+        grep -Fx "just drive $backend $model 867 --bug assign" "$TALLY_FAILURES/output"
         grep -Fxq 867 "$dir/seed"
         test -s "$dir/trace.jsonl"
         test -s "$dir/report.json"
@@ -30,6 +30,13 @@ for backend in swift rust; do
         SPOCK_DRIVE_SEED=867 diverge "${args[@]}"
         cmp "$dir-before/trace.jsonl" "$dir/trace.jsonl"
         cmp "$dir-before/inputs.json" "$dir/inputs.json"
+        just explain "$dir" >"$TALLY_FAILURES/timeline"
+        grep -Fx "just drive $backend $model 867 --bug assign" "$TALLY_FAILURES/timeline"
+        grep -Fq 'server total expected' "$dir/timeline.html"
+        if [[ $model == system ]]; then
+            grep -F '>   16  A delivers count 1' "$TALLY_FAILURES/timeline"
+            grep -Fq 'A display expected 2, got 1' "$dir/timeline.html"
+        fi
         head -1 "$TALLY_FAILURES/output"
     done
 done
