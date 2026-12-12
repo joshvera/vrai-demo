@@ -45,7 +45,7 @@ just app
 
 Opening checks the two-door sequence. The model smoke tests use a private
 Swift server and expect 2 → 2 and 2 → 1 respectively. The interactive app
-runs until you stop its server with Ctrl-C. For a short manual comparison,
+runs until you stop its server with Return. For a short manual comparison,
 turn on Offline for A. Tap +, Sync, +, Sync. In [Network](docs/app.png)
 deliver A’s count 2 then 1, pause for the warning, then Sync B. A read
 clears the warning. Repeat on each stage with a fresh app.

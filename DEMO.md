@@ -35,7 +35,7 @@ just stage main
 
 Each clip in recordings/ includes its target, seed and a unique timestamp.
 Keep the latest client and swift clips handy. Open the simulator and launch
-the fresh app. Its private Swift server lasts until Ctrl-C.
+the fresh app. Its private Swift server lasts until you press Return.
 
 ```sh
 just app
@@ -48,7 +48,7 @@ just app
 2. Go online on both. Tap **Sync** on A, wait for 2, then **Sync** on B.
    B sees 3. A still shows the last reply it received.
 3. **Sync** A again. Both show 3. With nothing new to send, A reads
-   the current total. Press Ctrl-C in the app terminal.
+   the current total. Press Return in the app terminal.
 
 For a hands-free rehearsal, `just opening` performs and checks those same
 taps on a fresh server.

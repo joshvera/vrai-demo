@@ -23,7 +23,7 @@ just app
 ```
 
 The app gets a dedicated loopback server. Leave its terminal running until
-you finish tapping, then press Ctrl-C. The [non-UI checks](SHORTCUTS.md)
+you finish tapping, then press Return. The [non-UI checks](SHORTCUTS.md)
 include real HTTP, model and replay checks and a disposable repair fixture.
 
 ```sh

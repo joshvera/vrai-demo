@@ -20,9 +20,24 @@ _servers:
     swift build --package-path SwiftServer -c release
     cargo build --manifest-path rust-server/Cargo.toml --release --offline
 
-# Run all non-UI checks on the working version.
-check: _servers sizes
+# Start a standalone loopback server on port 8080 (max or assign).
+serve backend="swift" merge="max": _servers
+    #!/usr/bin/env bash
+    set -eu
+    unset TALLY_BUG
+    case $2 in max) ;; assign) export TALLY_BUG=assign ;; *) exit 2 ;; esac
+    case $1 in
+        swift) exec SwiftServer/.build/release/SwiftServer --port 8080 ;;
+        rust) exec rust-server/target/release/rust-server --port 8080 ;;
+        *) exit 2 ;;
+    esac
+
+# Check the saved server, system and deliberately divergent model traces.
+fixtures:
     fixtures/check.sh
+
+# Run all non-UI checks on the working version.
+check: _servers sizes fixtures
     swift test --package-path ClientCore
     swift test --package-path Drive
     cargo test --manifest-path rust-server/Cargo.toml --offline
@@ -76,7 +91,7 @@ seed target:
 changes base="main":
     git --no-pager diff --no-ext-diff "$1" --
 
-# Build, boot, install and launch with a private Swift server until Ctrl-C.
+# Build, boot, install and launch with a private Swift server until you press Return.
 app:
     scripts/app.sh
 

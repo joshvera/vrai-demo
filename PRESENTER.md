@@ -9,7 +9,7 @@ Both Codex prompts stop before editing. Main holds the prepared fixes.
 
 | Time | Do | Point out |
 |---|---|---|
-| 0:00 | `just app`. Offline both. A + twice, B + once. Online both. Sync A, B, A. Ctrl-C. | A reads 2, B reads 3, A catches up to 3. |
+| 0:00 | `just app`. Offline both. A + twice, B + once. Online both. Sync A, B, A. Return. | A reads 2, B reads 3, A catches up to 3. |
 | 1:15 | `just sizes` | 16 → 2,440 → 5,439 → 16 → 5,439. The temporary assignment failure is expected. |
 | 2:30 | `just stage bug-client`, `just repair client --dry-run`, `just explain`, `just replay-sim` | Seed 867, step 16, trace line 17. Only A shows 1. The server still has 2. |
 | 4:15 | Show the guard output from warm-up. | A disposable fixture tried to edit the model. The loop named the file and stopped before replay. |
