@@ -74,6 +74,8 @@ reject() {
     grep -F 'Repair stopped before replay.' "$log" | grep -F "$2"
     if grep -q '^Replay 867 after repair' "$log"; then exit 1; fi
     if [[ $1 == model ]]; then
+        just explain >"$kit/client"
+        grep -Fx 'Step 16 · A display expected 2, got 1.' "$kit/client"
         grep -Fxq '// fixture' model/sync.spock
         if scripts/agent-loop.sh client --dry-run >"$log" 2>&1; then exit 1; fi
         grep -q 'Start with a clean contract' "$log"

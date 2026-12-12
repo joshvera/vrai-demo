@@ -97,6 +97,8 @@ def save_failure(args: argparse.Namespace, done: dict, spock: str) -> None:
         (folder / f"{key}.json").write_text(json.dumps(value, indent=2) + "\n")
     if seed is not None:
         (folder / "seed").write_text(f"{seed}\n")
+    metadata = {"backend": args.backend, "bug": args.bug}
+    (folder / "run.json").write_text(json.dumps(metadata) + "\n")
     trace = folder / "trace.jsonl"
     trace.write_text(done.get("trace", ""))
     with (folder / "report.json").open("w") as report:

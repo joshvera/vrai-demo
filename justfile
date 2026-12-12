@@ -87,3 +87,7 @@ smoke merge="max":
 # Compare 200 system seeds and three full traces on Swift and Rust.
 swap:
     scripts/swap.sh
+
+# Explain the latest divergence or a saved failure and write timeline.html.
+explain failure-dir="":
+    python3 -B scripts/failure.py "$1"
