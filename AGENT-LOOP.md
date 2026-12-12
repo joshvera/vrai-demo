@@ -1,37 +1,33 @@
 # Repair one stale delivery
 
-Start on a clean, working revision. Pick Swift or substitute `rust` throughout.
+Start clean at the working branch. Choose one pair and switch before
+running the command. See [DEMO.md](DEMO.md) for the offline presentation.
 
-```sh
-git switch stage/bug-swift
-scripts/agent-loop.sh swift --dry-run
-```
+| Branch | Rehearse | Repair target |
+|---|---|---|
+| `stage/bug-swift` | `scripts/agent-loop.sh swift --dry-run` | Swift merge |
+| `stage/bug-client` | `scripts/agent-loop.sh client --dry-run` | ClientCore with the correct Swift server |
+| `stage/bug-rust` | `scripts/agent-loop.sh rust --dry-run` | Rust merge (appendix) |
 
-The stage branch already contains the one-line overwrite. Only if the
-branch is absent locally and on the remote, use `scripts/seed-bug.sh swift`
-instead of switching. It creates the branch and commits the bug.
-No flag activates this bug.
+These are committed bugs. No flag activates them. If a bug branch is
+missing, `scripts/seed-bug.sh client` creates it from the working revision
+and commits the one-line change. Substitute `swift` or `rust` as needed.
 
-The dry run starts a real system campaign and prints the proposed command and prompt.
-It stops before calling Codex. For a live repair with Codex access, run
-`scripts/agent-loop.sh swift`. It invokes
+Dry runs start a real system campaign, save a fresh failure under
+`failures/agent.*/campaign-0/` and run an offline trace check. The prompt
+includes the seed, ordered inputs, first mismatch, final three observations
+and replay command. The script stops before invoking Codex. Both Swift
+targets use `swift-system-seed867` in separate run directories.
 
-```sh
-codex exec -m gpt-6.3-astra -s workspace-write -C "$PWD" "$prompt"
-```
+Seed 867 delivers A's 2 before 1. At step 16 (line 17 including reset),
+the server bug drops the total, acknowledgement and display to 1. With
+the client bug, the response and acknowledgement stay at 2. Only the
+display falls to 1. Use the saved `report.json` to tell them apart.
 
-The agent gets the seed, ordered inputs, expected step and differences from
-`report.json`, the final three observations, and the offline `spock trace check`
-error. The model in `model/sync.spock` is frozen. The agent must fix the
-server. The script checks the model digest before replay and leaves the edit
-for inspection with `git diff`.
-
-Seed 867 delivers A's count 2 before count 1. The stale delivery at step 16
-drops the total to 1. Resetting both clients and the server lets one seed
-repeat that schedule against the edited code. The initial state occupies
-line 1, so the failing action is on line 17.
-
-After each edit the loop replays that seed, then reruns the 200 seeds from
-867 through 1066. It allows up to three repair attempts. Green means sampled
-conformance for the observed fields and schedules. It proves neither general
-equivalence nor correctness under concurrent requests.
+With Codex access, omit `--dry-run` for a live edit on the selected branch.
+The loop asks Codex to edit just the merge or `TallyClient.swift`. It
+checks the digest of `model/sync.spock` before replaying the failing seed
+and rerunning 867 through 1066. It allows up to three repairs and leaves
+the edit for inspection with `git diff`. Review and preserve any live
+edits before switching branches. Sunday's offline path switches to the
+prepared fix for replay and the 200-seed sample.

@@ -1,11 +1,13 @@
 # Shortcuts
 
-Every skipped check, deferred feature or cut scope: what, why, risk, what closes it.
-
+Sunday's [walkthrough](DEMO.md) uses the following limits.
 
 | What | Why | Risk | Closes it |
 |---|---|---|---|
-| Offline presentation uses a dry run, then replays on the known good branch | No external access during rehearsal | The audience could mistake the branch switch for a fresh agent edit | Label the earlier live result separately. For a fresh edit, use the [live loop](AGENT-LOOP.md) on the buggy branch with Codex access. |
+| Both agent calls stop at the prompt. Replay uses the prepared fix on the starting branch. | Offline rehearsal | A branch switch could look like a fresh agent edit | Show the diff and call out the dry run. See the [live loop](AGENT-LOOP.md) for an actual edit. |
+| The Rust swap is an appendix. | Keep ten minutes for developing through the model | Losing parity as the feature evolves | Run `scripts/swap.sh` on both the working branch and `stage/feature-stale`. |
+| The feature flags each late submit with an optional header. | Preserve the compact JSON and existing clients | No historical count or UI indicator. An old server looks like a fresh submit until a stale one arrives. | Require `stale` in both drives and compare full HTTP responses. Seed 867 exercises both cases. |
+| The phone repeats the two decisive deliveries. | Fit the visible failure into four taps and two deliveries | The full seed includes loss, retry and another increment | Replay 867 for the complete schedule. |
 | Effect operations are not driven per op; handler swaps are model bindings (`type Net = ...`) and the driver works at the action boundary | `spock trace drive` protocol 1 has no ops lines | The "real network as a handler" story is shown by explicit loss/reorder actions, not by an external handler | Ops in the drive protocol (F0022 next) |
 | Passing drive campaigns show observed conformance on sampled seeds, not substitution | Simulation obligations are Lean work, out of scope | Overclaiming in the demo script | Say "sampled conformance" on stage |
 | No persistence, auth, deployment, background sync, trace minimization, concurrent linearizability | Weekend scope | None for the demo | Later work |
@@ -34,6 +36,7 @@ done
 Both scripts also accept a binary path. To rehearse the failure, run
 `TALLY_BUG=assign scripts/api-conformance.sh swift` or substitute `rust`.
 Expect exit 1 and a diff showing the total falling from 2 to 1.
+
 ## Simulator rehearsal
 
 Use Swift 6.4, XcodeGen and an installed iPhone simulator (iOS 17+).
@@ -49,22 +52,26 @@ Each smoke starts and stops a dedicated Swift server on a free loopback port.
 The app's XCTest checks totals `2 -> 2` and `2 -> 1` respectively. The smoke
 wrapper translates `--bug assign` to the server's `TALLY_BUG=assign`.
 
-For the live demo, start a fresh server in a terminal after the smoke.
+For Sunday's phone sequence use a **good** Swift server throughout.
+Follow the installation steps in [DEMO.md](DEMO.md). Switching branches
+doesn't replace the installed client. Tap **Reset** and confirm before
+each attempt. Use a dedicated server because reset clears both counts.
 
-```sh
-TALLY_BUG=assign SwiftServer/.build/release/SwiftServer --port 8080
-```
+Turn on **Offline** for A only. Tap **+**, **Sync**, **+**, **Sync** on A.
+In [Network](docs/app.png), deliver A's count 2 then count 1. Pause for the
+warning, then tap **Sync** on B. That read clears the warning.
 
-Run the generated `TallyApp/TallyApp.xcodeproj` on the simulator. Tap the
-URL to change the loopback port. Changing servers clears both clients and
-the queue. **Reset** also resets the selected server, so use an exclusive one.
+| Installed client | Server | A after deliveries | B after read |
+|---|---|---|---|
+| Working | Default | 2 → 2 | 2 |
+| `stage/bug-client` | Default | 2 → 1 | 2 |
+| Working | `TALLY_BUG=assign` (optional comparison) | 2 → 1 | 1 |
 
-1. Turn on **Offline** for A. Tap **+**, **Sync**, **+**, **Sync**.
-2. In [Network](docs/app.png), deliver A's count 2, then count 1.
-   Watch A's server total fall. Tap **Sync** on B to read it independently.
-3. Restart the server without `TALLY_BUG`, reset and repeat. A stays at 2.
+On `stage/bug-client`, plain `scripts/app-smoke.sh` should **fail** with
+`SwiftServer max: A delivered 2 then 1, totals 2 -> 1`. Return to the
+working branch for `2 -> 2`. Run this off the clock because Xcode can
+spend several minutes collecting diagnostics after the expected failure.
 
 Going online leaves queued snapshots in place. **Drop** removes one.
 **Sync** sends fresh work, retries a dropped latest unacknowledged count,
 or refreshes the total when online with nothing to send.
-

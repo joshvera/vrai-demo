@@ -2,9 +2,10 @@
 
 Two devices count offline. Each submits its absolute count. The server
 keeps each device's maximum so a delayed snapshot cannot erase a person.
-It shows one [Spock](https://github.com/joshvera/vrai) model checked at several sizes,
-driving a Swift server and its Rust rewrite, and an agent repairing a seeded bug from
-a replayable failing seed. See the [ten-minute demo](DEMO.md) and [repair walkthrough](AGENT-LOOP.md).
+The [Sunday walkthrough](DEMO.md) uses one [Spock](https://github.com/joshvera/vrai)
+model to isolate a server bug and a client bug, then changes the model
+first to flag stale submissions. See the [repair loop](AGENT-LOOP.md) for
+agent prompts. The Swift-to-Rust swap is in the appendix.
 
 ## Run from the root
 

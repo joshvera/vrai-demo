@@ -1,41 +1,48 @@
-# Tally · speaker notes
+# Tally · Sunday cue card
 
-“My phone reports two arrivals. Then an older message says one.
-Should somebody disappear?” Keep each phone's highest count and add them.
+“Two people walk in. An old message says one. Where did the other person go?”
 
-## Three claims
+Before the clock, follow [DEMO.md](DEMO.md) through `show_tally good` and
+server startup. Keep the same shell, the static copies in `$kit` and one
+booted phone. The phone always talks to the good server on port 8080.
+Each drive has a private server. Both Codex prompts are dry runs.
+The failures, replays and 200-seed samples are live.
 
-1. **Grow and shrink the model.** Add clients and a queue to the merge.
-   Test the server alone, then bring the app's clients back in.
-2. **Give an agent a reproducible failure.** Freeze the rule, show the
-   mismatch, fix the server, replay the seed and rerun the sample.
-3. **Rewrite the Swift server in Rust.** Keep the model, clients, API
-   and schedules. What changed from the clients' perspective?
-
-## What to point at
-
-| Cue | Evidence | Limit |
+| Time | Do | Point out |
 |---|---|---|
-| 0:00 · Phone | A sees 2, B sees 3. A refreshes to 3. | Two logical devices in one simulator. No background sync. |
-| 1:15 · Model | 16 → 2,440 → 5,439 states. Assignment loses a count in two submits. | Exhaustive inside these bounds. No running server yet. |
-| 3:00 · Swift | Direct HTTP submissions, then six actions including drop and retry. | Sampled conformance on observed fields. No proof of correctness. |
-| 4:30 · Agent | Seed 867, step 16. A's stale 1 overwrites 2. Replay on good code. | Dry run makes no edit. Prior live run took one repair and passed 200 seeds. |
-| 7:30 · Rust | Both servers pass 200 seeds. Three traces match byte for byte. | Prepared rewrite. Other schedules may distinguish them. |
+| 0:00 | Offline both. A + twice, B + once. Online both. Sync A, B, A. | A reads 2, B reads 3, A catches up to 3. |
+| 1:15 | `scripts/sizes.sh` | 16 → 2,440 → 5,439 → 16 → 5,439. The final temporary assignment failure is expected. |
+| 2:30 | `stage/bug-swift`, Swift dry run, reveal the merge fix on `$base`, replay 867 and rerun. | Step 16, trace line 17. A delivers 2 then 1. Store, ack and display all fall. |
+| 4:30 | `stage/bug-client`, `show_tally client`, Reset, Offline A, + Sync + Sync. Deliver 2 then 1. Pause, then Sync B. | Same symptom. Only A shows 1. B reads 2. The warning clears on B's read. |
+| 5:45 | Client dry run, return to `$base`, `show_tally good`, replay, rerun and repeat taps from Reset. | Same seed and step. Only display differs. The fix reads the response total. Both cards finish at 2. |
+| 7:15 | Detach at `stage/feature-stale~1`. Show the model and sizes, drive `server`. | 31 → 2,440 → 6,958 → 31 → 6,958. Seed 867 step 2, A sends 3 then 2. Only the header is missing. |
+| 8:45 | Switch to `stage/feature-stale`. Show Swift, replay, run both models. | Strictly older earns the flag. Equality is a retry. Each sample covers 4,000 steps. |
+| 10:00 | Stop the phone server and return to `$base`. | Two repairs kept the rule. The feature changed it. Save the Rust swap for later. |
 
-## Questions to expect
+## If something surprises you
 
-**Where do handlers swap?** In the model, `type Net = Fifo` or
-`type Net = Lossy`. Drive works at the action boundary. The adapter runs
-an action and reports observations. It doesn't intercept each effect operation.
+- **Already green before a repair** means check the branch and the last
+  commit. After returning to the fix, green is expected.
+- **No warning** usually means the good app is installed. Git doesn't
+  replace a running app. Reinstall with `show_tally client` and reset.
+- **No simulator** means use the last two deliveries in the saved
+  `trace.jsonl`. **Slow campaign** means show the warm-up sample in
+  `$kit/green.log` while waiting. That sample predates the new header.
+- **No saved trace** means check the exit code. A driver startup error
+  cannot establish a model mismatch. Look for exit 14 from trace check.
 
-**Is the network real?** Delivery uses loopback HTTP. The driver chooses
-order and drops messages before HTTP. Replies arrive with delivery.
+## Questions
 
-**Why two phones and counts 0 to 3?** Small enough to explore, large
-enough for stale updates. The maximum rule assumes counts only rise.
+**Why does FIFO stay the same size?** It drains snapshots in order. With
+loss and reordering, a smaller snapshot can arrive after a larger one.
 
-**Can the agent move the goalposts?** The live loop checks the model digest
-before replay. Review the server diff too. A green rerun can miss overfitting.
+**Where is the real network?** Spock picks actions. Drive queues or drops
+messages before HTTP. Delivery includes the reply. The model binds
+`type Net = Fifo` or `Lossy`. Drive observes complete actions.
 
-**What about races?** Each action finishes before the next starts. A separate
-burst test exercises overlap. Neither test establishes linearizability.
+**Could the agent change the rules?** The live loop checks the model digest
+before replay. Inspect the diff for changes outside the prompt's scope.
+
+**What did we establish?** Exhaustive checks inside the model bounds, then
+sampled conformance of observed fields. The driver serializes actions.
+The separate burst test cannot establish linearizability.
