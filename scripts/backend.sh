@@ -2,8 +2,8 @@
 # Sourced by both checks. Accept a release backend name or a binary path.
 set -euo pipefail
 
-if [[ $# != 1 ]]; then
-    echo "usage: $0 swift|rust|PATH" >&2
+if [[ $# != 1 && ( $# != 2 || $2 != 8080 ) ]]; then
+    echo "usage: $0 swift|rust|PATH [8080]" >&2
     exit 2
 fi
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -18,17 +18,25 @@ if [[ ! -f $binary || ! -x $binary ]]; then
 fi
 
 port=$(python3 -c '
-import socket
+import socket, sys
 with socket.socket() as s:
-    s.bind(("127.0.0.1", 0))
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        s.bind(("127.0.0.1", int(sys.argv[1])))
+    except OSError as error:
+        sys.exit(f"Cannot use loopback port {sys.argv[1]}: {error}")
     print(s.getsockname()[1])
-')
+' "${2:-0}")
 base="http://127.0.0.1:$port"
 http() {
     curl -q --noproxy '*' --http1.1 --max-time 5 --silent --show-error "$@"
 }
 
-"$binary" --port "$port" &
+if [[ $port == 8080 && $# == 2 ]]; then
+    nohup "$binary" --port "$port" </dev/null >build/walkthrough.log 2>&1 &
+else
+    "$binary" --port "$port" &
+fi
 pid=$!
 cleanup() {
     kill "$pid" 2>/dev/null || true

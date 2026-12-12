@@ -13,11 +13,12 @@ private struct Replay: Decodable {
 
 final class ReplayTests: XCTestCase {
     @MainActor
-    private func launch(replaying: Bool) throws -> XCUIApplication {
+    private func launch(replaying: Bool, walkthrough: Bool = false) throws -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["TALLY_URL"] = try XCTUnwrap(ProcessInfo.processInfo.environment["TALLY_URL"])
         if replaying { app.launchEnvironment["TALLY_REPLAY_CONTROLS"] = "1" }
+        if walkthrough { app.launchEnvironment["TALLY_WALKTHROUGH"] = "1" }
         app.launch()
         return app
     }
@@ -72,6 +73,24 @@ final class ReplayTests: XCTestCase {
         print("Tally displays A=\(previous[0]) B=\(previous[1])")
         Thread.sleep(forTimeInterval: 3)
         print("Tally replay finished")
+    }
+
+    @MainActor
+    func testWalkthrough() throws {
+        let scenario = ProcessInfo.processInfo.environment["TALLY_REPLAY"] ?? ""
+        try XCTSkipUnless(["client", "server", "fixed"].contains(scenario), "Run just bug-taps")
+        let app = try launch(replaying: false, walkthrough: true)
+        element("Deliver A count 2", in: app).tap()
+        _ = element("Server total on A, 2", in: app)
+        element("Deliver A count 1", in: app).tap()
+        let a = scenario == "fixed" ? 2 : 1
+        let b = scenario == "server" ? 1 : 2
+        XCTAssertTrue(app.buttons["Deliver A count 1"].waitForNonExistence(timeout: 6))
+        _ = element("Server total on A, \(a)", in: app)
+        if a == 1 { _ = element("Server total on A fell from 2 to 1", in: app) }
+        element("Sync B", in: app).tap()
+        _ = element("Server total on B, \(b)", in: app)
+        print("Walkthrough \(scenario) A=\(a) B=\(b)")
     }
 
     @MainActor

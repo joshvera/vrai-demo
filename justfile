@@ -77,11 +77,16 @@ stage name:
         bug-client|bug-swift|bug-rust|feature-model|feature-stale) branch=stage/${1#stage/} ;;
         *) echo 'Unknown stage. See just status.' >&2; exit 2 ;;
     esac
-    if [[ -n $(git status --porcelain --untracked-files=all) ]]; then
+    edits=$(git status --porcelain --untracked-files=all)
+    if [[ -n $edits ]]; then
         echo 'Preserve your changes before switching. See just status.' >&2
         exit 1
     fi
-    git switch --no-guess "$branch"
+    if ! git show-ref --verify --quiet "refs/heads/$branch" && git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+        git switch --track "origin/$branch"
+    else
+        git switch --no-guess "$branch"
+    fi
 
 # Create a missing local bug stage from a clean working version.
 seed target:
@@ -94,6 +99,23 @@ changes base="main":
 # Build, boot, install and launch with a private Swift server until you press Return.
 app:
     scripts/app.sh
+
+# List the reports or launch client or server on port 8080.
+bug name="":
+    scripts/walkthrough.sh bug "$1"
+
+# Repeat the three taps on clean main (client or server).
+fixed name:
+    scripts/walkthrough.sh fixed "$1"
+
+# Stop this checkout's walkthrough server and return to clean main.
+bug-stop:
+    scripts/walkthrough.sh stop
+
+# Check the three taps on a freshly launched client, server or fixed demo.
+bug-taps expected:
+    case $1 in client|server|fixed) ;; *) echo "Expected client, server or fixed" >&2; exit 2 ;; esac
+    scripts/app-build.sh test -parallel-testing-enabled NO -only-testing:TallyUITests/ReplayTests/testWalkthrough TALLY_URL=http://127.0.0.1:8080 "TALLY_REPLAY=$1"
 
 # Run the simulator model tests with max or assign.
 smoke merge="max":
