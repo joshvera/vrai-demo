@@ -11,15 +11,19 @@ case ${1-} in
         file=rust-server/src/main.rs
         merge='*old = if self.assign { count } else { count.max(*old) };'
         assignment='*old = count;' ;;
-    *) echo "usage: $0 swift|rust" >&2; exit 2 ;;
+    client)
+        file=ClientCore/Sources/ClientCore/TallyClient.swift
+        merge='display = response.total'
+        assignment='display = count' ;;
+    *) echo "usage: $0 swift|rust|client" >&2; exit 2 ;;
 esac
 
 if [[ $# != 1 ]] || ! git diff --quiet HEAD -- "$file"; then
-    echo "Expected one backend and a clean $file" >&2
+    echo "Expected one target and a clean $file" >&2
     exit 1
 fi
 if [[ $(grep -Fc "$merge" "$file") != 1 ]]; then
-    echo "Expected exactly one maximum merge in $file" >&2
+    echo "Expected exactly one matching line in $file" >&2
     exit 1
 fi
 
@@ -34,5 +38,5 @@ PY
 git add -- "$file"
 git diff --cached --check -- "$file"
 git diff --cached --no-ext-diff -- "$file"
-git commit --only -m "demo: seed stale assignment in the $1 server" \
+git commit --only -m "demo: seed stale assignment in $1" \
     -m 'Co-Authored-By: Codex <noreply@openai.com>' -- "$file"

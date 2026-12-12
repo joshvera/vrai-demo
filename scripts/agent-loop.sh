@@ -5,26 +5,28 @@ unset SPOCK_DRIVE_SEED TALLY_BUG TALLY_TRACES
 export SPOCK=${SPOCK:-"$PWD/.spock/bin/spock"}
 
 dry=false
-backend=
+target=
 for arg in "$@"; do
     case $arg in
         --dry-run) dry=true ;;
-        swift|rust) [[ -z $backend ]] || exit 2; backend=$arg ;;
-        *) echo "usage: $0 swift|rust [--dry-run]" >&2; exit 2 ;;
+        swift|rust|client) [[ -z $target ]] || exit 2; target=$arg ;;
+        *) echo "usage: $0 swift|rust|client [--dry-run]" >&2; exit 2 ;;
     esac
 done
-if [[ -z $backend ]]; then echo "usage: $0 swift|rust [--dry-run]" >&2; exit 2; fi
+if [[ -z $target ]]; then echo "usage: $0 swift|rust|client [--dry-run]" >&2; exit 2; fi
+backend=$target
+if [[ $target == client ]]; then backend=swift; fi
 
 # Only prompt on a fresh, independently checked divergence.
 prompt() {
-    python3 - "$backend" "$1" <<'PY'
+    python3 - "$target" "$backend" "$1" <<'PY'
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 
-backend, directory = sys.argv[1:]
+target, backend, directory = sys.argv[1:]
 folder = Path(directory)
 seed = (folder / "seed").read_text().strip()
 inputs = json.loads((folder / "inputs.json").read_text())
@@ -36,8 +38,11 @@ check = subprocess.run([os.environ["SPOCK"], "trace", "check", "model/sync.spock
 if check.returncode != 14 or outcome["kind"] != "diverges":
     sys.exit("Offline check did not confirm the divergence")
 why = outcome["misses"][0]["why"]
-print(f"Repair the {backend} tally server. Rule: the model in model/sync.spock is frozen: fix the implementation.")
-print("Edit only the server merge. Preserve the optional TALLY_BUG=assign mode. No commits or network.")
+print("The model in model/sync.spock is frozen. No commits or network.")
+if target == "client":
+    print("Edit only ClientCore/Sources/ClientCore/TallyClient.swift. Fix ClientCore, leaving the server and driver unchanged.")
+else:
+    print(f"Edit only the {backend} server merge. Preserve the optional TALLY_BUG=assign mode.")
 print(f"Seed {seed} (system), artifacts in {folder}")
 print("Inputs:", json.dumps(inputs, separators=(",", ":")))
 print(f"Failing step {outcome['line'] - 1} (trace line {outcome['line']}), report.json:", json.dumps(why))
@@ -55,7 +60,7 @@ run=(./run --backend "$backend" --model system)
 attempt=0
 while true; do
     campaign="$work/campaign-$attempt"
-    echo "$backend system campaign 867..1067"
+    echo "$target repair with $backend system campaign 867..1067"
     status=0
     TALLY_FAILURES="$campaign" "${run[@]}" --seeds 867..1067 || status=$?
     if [[ $status == 0 ]]; then
@@ -78,7 +83,7 @@ while true; do
         exit 14
     fi
     message=$(prompt "${folder[0]}")
-    command=(codex exec -m gpt-6.3-astra -s workspace-write -C "$PWD" "$message")
+    command=(codex exec -m gpt-6.3-astra -s workspace-write -C . "$message")
     python3 -c 'import shlex, sys; print(shlex.join(sys.argv[1:]))' "${command[@]}"
     if $dry; then
         echo "Before: $before. Dry run: skipped Codex, replay and rerun."
