@@ -4,14 +4,16 @@
 source "$(dirname "$0")/backend.sh"
 
 expected() {
-    local body="$root/fixtures/api/$1.json" status
+    local body="$root/fixtures/api/${1#stale-}.json" status
     case $1 in
         bad-request) status="400 Bad Request" ;;
         not-found) status="404 Not Found" ;;
         *) status="200 OK" ;;
     esac
     printf 'HTTP/1.1 %s\r\nContent-Type: application/json\r\n' "$status"
-    printf 'Content-Length: %d\r\nConnection: close\r\n\r\n' "$(wc -c < "$body")"
+    printf 'Content-Length: %d\r\n' "$(wc -c < "$body")"
+    if [[ $1 == stale-* ]]; then printf 'Tally-Stale: 1\r\n'; fi
+    printf 'Connection: close\r\n\r\n'
     cat "$body"
 }
 
@@ -34,11 +36,11 @@ submit() {
 check zero /state
 check zero /reset -X POST -H 'Content-Length: 0'
 submit a2 '{"device":0,"count":2}'
-submit a2 '{"device":0,"count":1}' # assignment drops the total here
+submit stale-a2 '{"device":0,"count":1}' # assignment drops the total here
 submit a2 '{"device":0,"count":2}'
 submit a2-b1 $' \r\n{ "count" : 1,\t"device" : 1 }\n'
-submit a2-b1 '{"device":0,"count":1}'
-submit a2-b1 '{"device":1,"count":0}'
+submit stale-a2-b1 '{"device":0,"count":1}'
+submit stale-a2-b1 '{"device":1,"count":0}'
 check a2-b1 /state -H 'X-Test: ignored: value'
 # A combining accent must not swallow the header delimiter.
 check a2-b1 /state -H $'X:\xcc\x81'

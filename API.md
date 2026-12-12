@@ -51,6 +51,12 @@ Connection: close
 {"total":2,"counts":[2,0]}
 ```
 
+For a successful `POST /submit` whose count is **strictly less** than that
+device’s count before the merge, insert `Tally-Stale: 1` just before
+`Connection: close`. Omit it on every other response, including equal retries,
+reads and resets. The flag applies to this request only. Older clients can
+ignore the header. The JSON and its byte length stay the same.
+
 Use compact JSON in the order shown, without spaces or extra fields. Replace
 the status, length and body as follows, then close the connection.
 

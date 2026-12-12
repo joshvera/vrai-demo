@@ -106,6 +106,8 @@ impl Net for Lossy {
 
 struct State {
     store: any Store,
+    // The last HTTP response flagged a strictly older submission.
+    stale: Bool,
     // Independent maximum for each device, including direct submissions.
     delivered: Seq<Count>,
     local: Seq<Count>,
@@ -123,6 +125,7 @@ impl State {
         let net = Net::new();
         State {
             store,
+            stale: false,
             delivered: [0, 0],
             local: [0, 0],
             sent: [0, 0],
@@ -143,6 +146,7 @@ impl State {
         State {
             ..self,
             store,
+            stale: c < self.delivered[d],
             delivered,
         }
     }
@@ -193,6 +197,7 @@ impl State {
             ..self,
             net,
             store,
+            stale: c < self.delivered[d],
             delivered,
             ack: self.ack.update(d, store.count(d)),
             peak: self.peak.update(d, {self.peak[d], store.total()}.max()),
@@ -211,6 +216,7 @@ impl State {
     action refresh(self, d: Device) -> State {
         State {
             ..self,
+            stale: false,
             peak: self.peak.update(d, {self.peak[d], self.store.total()}.max()),
             display: self.display.update(d, self.store.total()),
         }

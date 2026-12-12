@@ -25,6 +25,9 @@ public final class HTTPTransport: TallyTransport {
     private let baseURL: URL
     private let session: URLSession
 
+    /// Drive serializes requests and observes this alongside the last successful body.
+    public private(set) var lastResponseWasStale = false
+
     public init(baseURL: URL) throws {
         guard baseURL.scheme == "http", baseURL.host == "127.0.0.1",
               ["", "/"].contains(baseURL.path), baseURL.query == nil, baseURL.fragment == nil,
@@ -73,6 +76,11 @@ public final class HTTPTransport: TallyTransport {
         // API.md mandates a compact body, exact keys and decimal integers.
         let expected = #"{"total":\#(state.total),"counts":[\#(state.counts[0]),\#(state.counts[1])]}"#
         guard data.elementsEqual(expected.utf8) else { throw URLError(.cannotParseResponse) }
+        switch http.value(forHTTPHeaderField: "Tally-Stale") {
+        case nil: lastResponseWasStale = false
+        case "1": lastResponseWasStale = true
+        default: throw URLError(.cannotParseResponse)
+        }
         return state
     }
 }

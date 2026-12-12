@@ -9,7 +9,7 @@ enum Model: String {
     case server, system
 
     var fields: String {
-        let store = "store.total,store.counts"
+        let store = "store.total,store.counts,stale"
         return self == .server ? store : store + ",local,sent,ack,display,net.pending"
     }
 
@@ -39,6 +39,7 @@ struct Observation: Encodable {
         let pending: [[Int]]
     }
     let store: TallyState
+    let stale: Bool
     let local, sent, ack, display: [Int]?
     let net: Network?
 }
@@ -77,7 +78,8 @@ final class Adapter {
                 client.pending.sorted().map { [client.device.rawValue, $0] }
             })
         }
-        return Observation(store: store, local: clients?.map(\.local), sent: clients?.map(\.sent),
+        return Observation(store: store, stale: http.lastResponseWasStale,
+                           local: clients?.map(\.local), sent: clients?.map(\.sent),
                            ack: clients?.map(\.ack), display: clients?.map(\.display), net: net)
     }
 

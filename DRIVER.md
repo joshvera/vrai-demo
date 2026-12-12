@@ -5,8 +5,8 @@ with pipes. Use the [HTTP contract](API.md) for either backend.
 
 ```sh
 SPOCK=.spock/bin/spock   # see scripts/build-spock.sh
-"$SPOCK" trace drive model/sync.spock --model server --seeds 0..100 --steps 20 --require-all-actions --require-fields store.total,store.counts
-"$SPOCK" trace drive model/sync.spock --model system --seeds 0..100 --steps 20 --require-all-actions --require-fields store.total,store.counts,local,sent,ack,display,net.pending
+"$SPOCK" trace drive model/sync.spock --model server --seeds 0..100 --steps 20 --require-all-actions --require-fields store.total,store.counts,stale
+"$SPOCK" trace drive model/sync.spock --model system --seeds 0..100 --steps 20 --require-all-actions --require-fields store.total,store.counts,stale,local,sent,ack,display,net.pending
 ```
 
 ## Protocol 1
@@ -23,7 +23,7 @@ writers. The driver schedules the network, including loss, without timers.
 3. For example, `{"apply":{"action":"State::increment","args":[0]}}` calls
    the system client's increment. Answer with the complete post-action
    observation, even for a no-op. The example after start gives
-   `{"applied":"took","state":{"store":{"total":0,"counts":[0,0]},"local":[1,0],"sent":[0,0],"ack":[0,0],"display":[0,0],"net":{"pending":[]}}}`.
+   `{"applied":"took","state":{"stale":false,"store":{"total":0,"counts":[0,0]},"local":[1,0],"sent":[0,0],"ack":[0,0],"display":[0,0],"net":{"pending":[]}}}`.
    If a guard rejects an input, change nothing and reply with
    `"applied":"refused"`, a `why` string and full unchanged `state`.
    A transport error, non-200 result, malformed reply or unknown action gets
@@ -59,17 +59,18 @@ recompute the merge in the driver.
 Server start reply
 
 ```json
-{"state":{"store":{"total":0,"counts":[0,0]}}}
+{"state":{"stale":false,"store":{"total":0,"counts":[0,0]}}}
 ```
 
 System start reply
 
 ```json
-{"state":{"store":{"total":0,"counts":[0,0]},"local":[0,0],"sent":[0,0],"ack":[0,0],"display":[0,0],"net":{"pending":[]}}}
+{"state":{"stale":false,"store":{"total":0,"counts":[0,0]},"local":[0,0],"sent":[0,0],"ack":[0,0],"display":[0,0],"net":{"pending":[]}}}
 ```
 
 | Field | Read from |
 |---|---|
+| `stale` | Presence of `Tally-Stale: 1` in the last HTTP response. Retain across local actions. Reads and resets clear it. |
 | `store.total`, `store.counts` | Both models use the last actual HTTP response body. Retain it across local operations. |
 | `local` | Both system clients' offline counts. |
 | `sent` | Last count each client enqueued, retained across drops and deliveries. |
