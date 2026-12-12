@@ -1,0 +1,5 @@
+/failures/
+/build/
+/TallyApp/*.xcodeproj/
+/TallyApp/Info.plist
+.spock/

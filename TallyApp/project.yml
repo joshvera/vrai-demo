@@ -1,0 +1,47 @@
+name: TallyApp
+packages:
+  ClientCore:
+    path: ../ClientCore
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+targets:
+  TallyApp:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: ClientCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.vrai.demo.TallyApp
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Tally
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+  TallyAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: TallyApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.vrai.demo.TallyAppTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  TallyApp:
+    build:
+      targets:
+        TallyApp: all
+    test:
+      targets: [TallyAppTests]
+      environmentVariables:
+        TALLY_SMOKE_URL: $(TALLY_SMOKE_URL)
+        TALLY_SMOKE_MERGE: $(TALLY_SMOKE_MERGE)

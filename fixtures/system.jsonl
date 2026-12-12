@@ -1,0 +1,14 @@
+{"state":{"store":{"total":0,"counts":[0,0]},"local":[0,0],"sent":[0,0],"ack":[0,0],"display":[0,0],"net":{"pending":[]}}}
+{"action":"State::increment","args":[0],"state":{"store":{"total":0,"counts":[0,0]},"local":[1,0],"sent":[0,0],"ack":[0,0],"display":[0,0],"net":{"pending":[]}}}
+{"action":"State::send","args":[0],"state":{"store":{"total":0,"counts":[0,0]},"local":[1,0],"sent":[1,0],"ack":[0,0],"display":[0,0],"net":{"pending":[[0,1]]}}}
+{"action":"State::increment","args":[0],"state":{"store":{"total":0,"counts":[0,0]},"local":[2,0],"sent":[1,0],"ack":[0,0],"display":[0,0],"net":{"pending":[[0,1]]}}}
+{"action":"State::send","args":[0],"state":{"store":{"total":0,"counts":[0,0]},"local":[2,0],"sent":[2,0],"ack":[0,0],"display":[0,0],"net":{"pending":[[0,1],[0,2]]}}}
+{"action":"State::deliver","args":[0,2],"state":{"store":{"total":2,"counts":[2,0]},"local":[2,0],"sent":[2,0],"ack":[2,0],"display":[2,0],"net":{"pending":[[0,1]]}}}
+{"action":"State::deliver","args":[0,1],"state":{"store":{"total":2,"counts":[2,0]},"local":[2,0],"sent":[2,0],"ack":[2,0],"display":[2,0],"net":{"pending":[]}}}
+{"action":"State::increment","args":[1],"state":{"store":{"total":2,"counts":[2,0]},"local":[2,1],"sent":[2,0],"ack":[2,0],"display":[2,0],"net":{"pending":[]}}}
+{"action":"State::send","args":[1],"state":{"store":{"total":2,"counts":[2,0]},"local":[2,1],"sent":[2,1],"ack":[2,0],"display":[2,0],"net":{"pending":[[1,1]]}}}
+{"action":"State::drop","args":[1,1],"state":{"store":{"total":2,"counts":[2,0]},"local":[2,1],"sent":[2,1],"ack":[2,0],"display":[2,0],"net":{"pending":[]}}}
+{"action":"State::increment","args":[1],"state":{"store":{"total":2,"counts":[2,0]},"local":[2,2],"sent":[2,1],"ack":[2,0],"display":[2,0],"net":{"pending":[]}}}
+{"action":"State::retry","args":[1],"state":{"store":{"total":2,"counts":[2,0]},"local":[2,2],"sent":[2,1],"ack":[2,0],"display":[2,0],"net":{"pending":[[1,1]]}}}
+{"action":"State::deliver","args":[1,1],"state":{"store":{"total":3,"counts":[2,1]},"local":[2,2],"sent":[2,1],"ack":[2,1],"display":[2,3],"net":{"pending":[]}}}
+{"action":"State::refresh","args":[0],"state":{"store":{"total":3,"counts":[2,1]},"local":[2,2],"sent":[2,1],"ack":[2,1],"display":[3,3],"net":{"pending":[]}}}

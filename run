@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Build and drive one exclusive loopback tally server from the repository root."""
+
+from __future__ import annotations
+
+import argparse
+import http.client
+import json
+import os
+from pathlib import Path
+import shlex
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+
+def swift_build(package: str) -> Path:
+    subprocess.run(["swift", "build", "--package-path", package, "-c", "release", "--quiet"],
+                   stdout=sys.stderr, check=True)
+    return Path(package) / ".build/release"
+
+
+def backend_binary(backend: str) -> Path:
+    if backend == "swift":
+        return swift_build("SwiftServer") / "SwiftServer"
+    subprocess.run(["cargo", "build", "--release", "--offline", "--quiet", "--target-dir", "target"],
+                   cwd="rust-server", check=True)
+    return Path("rust-server/target/release/rust-server")
+
+
+def stop_backend(process: subprocess.Popen) -> None:
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+def start_backend(backend: str, bug: str | None) -> tuple[subprocess.Popen, str]:
+    executable = backend_binary(backend)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    command = [str(executable), "--port", str(port)]
+    # Keep a shell's TALLY_BUG setting out of ordinary campaigns and replays.
+    env = os.environ.copy()
+    env.pop("TALLY_BUG", None)
+    if bug:
+        env["TALLY_BUG"] = bug
+    process = subprocess.Popen(command, stdout=sys.stderr, env=env)
+    try:
+        deadline = time.monotonic() + 5
+        while process.poll() is None and time.monotonic() < deadline:
+            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=0.5)
+            try:
+                connection.request("GET", "/state")
+                if connection.getresponse().status == 200 and process.poll() is None:
+                    return process, f"http://127.0.0.1:{port}"
+            except (OSError, http.client.HTTPException):
+                pass
+            finally:
+                connection.close()
+            time.sleep(0.05)
+        sys.exit(f"{executable} failed to become ready on port {port}")
+    except BaseException:
+        stop_backend(process)
+        raise
+
+
+def failure_folder(args: argparse.Namespace, suffix: str) -> Path:
+    folder = Path(os.getenv("TALLY_FAILURES", "failures")) / f"{args.backend}-{args.model}-{suffix}"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def driver_error(args: argparse.Namespace, code: int, message: str) -> int:
+    # A failed handshake or missing binary yields no Spock trace or done payload.
+    folder = failure_folder(args, "driver")
+    command = shlex.join(["./run", *sys.argv[1:]])
+    if "SPOCK_DRIVE_SEED" in os.environ:
+        command = f"SPOCK_DRIVE_SEED={shlex.quote(os.environ['SPOCK_DRIVE_SEED'])} {command}"
+    diagnostic = f"Driver exit {code} without done\n{message}\nSPOCK={shlex.quote(os.environ['SPOCK'])} {command}\n"
+    (folder / "diagnostic.txt").write_text(diagnostic)
+    print(diagnostic + f"Saved {folder}/diagnostic.txt", file=sys.stderr)
+    return code
+
+
+def save_failure(args: argparse.Namespace, done: dict, spock: str) -> None:
+    seed = done.get("seed")
+    # A spec load error can precede the handshake and have no seed.
+    folder = failure_folder(args, f"seed{seed}" if seed is not None else "spec")
+    for key, value in (("done", done), ("inputs", done.get("inputs", []))):
+        (folder / f"{key}.json").write_text(json.dumps(value, indent=2) + "\n")
+    if seed is not None:
+        (folder / "seed").write_text(f"{seed}\n")
+    trace = folder / "trace.jsonl"
+    trace.write_text(done.get("trace", ""))
+    with (folder / "report.json").open("w") as report:
+        checked = subprocess.run([spock, "trace", "check", "model/sync.spock", str(trace),
+                                  "--model", args.model, "--json"], stdout=report)
+    print(f"{done['failure']} seed={seed} step={done.get('step')}: {done['message']}")
+    print(f"Saved {folder}/ (trace check exit {checked.returncode})")
+    replay = ["./run", "--backend", args.backend, "--model", args.model]
+    if args.base_url:
+        replay += ["--base-url", args.base_url]
+    if args.bug:
+        replay += ["--bug", args.bug]
+    if seed is not None:
+        print(f"SPOCK_DRIVE_SEED={seed} {shlex.join(replay)}")
+    if seed is None or done["failure"] == "coverage":
+        print("Campaign replay:", shlex.join(replay + ["--seeds", args.seeds]))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--backend", choices=["swift", "rust"], required=True)
+    parser.add_argument("--model", choices=["server", "system"], required=True)
+    parser.add_argument("--seeds", default="0..100", help="A..B (exclusive end) or N. SPOCK_DRIVE_SEED overrides.")
+    parser.add_argument("--base-url", help="Use an already-running exclusive server, reset for each seed.")
+    parser.add_argument("--bug", choices=["assign"], help="With --base-url, the server must already run in this mode.")
+    args = parser.parse_args()
+    os.chdir(Path(__file__).resolve().parent)
+    spock = os.environ.setdefault("SPOCK", str(Path(__file__).resolve().parent / ".spock/bin/spock"))
+    if not Path(spock).is_file() or not os.access(spock, os.X_OK):
+        return driver_error(args, 150, "Set SPOCK to the executable with trace drive support.")
+    # XCTest supplies its own freshly built product to avoid taking SwiftPM's lock twice.
+    driver = os.getenv("TALLY_DRIVE") or str(swift_build("Drive") / "tally-drive")
+    server = None
+    try:
+        url = args.base_url
+        if not url:
+            server, url = start_backend(args.backend, args.bug)
+        elif args.bug:
+            print(f"Using external server, assuming --bug {args.bug} is already enabled.", file=sys.stderr)
+        result = subprocess.run([driver, "--base-url", url, "--model", args.model, "--seeds", args.seeds],
+                                capture_output=True, text=True)
+    finally:
+        if server is not None:
+            stop_backend(server)
+    if not result.stdout:
+        return driver_error(args, result.returncode or 150, result.stderr)
+    sys.stderr.write(result.stderr)
+    done = json.loads(result.stdout)["done"]
+    if "failure" in done:
+        save_failure(args, done, spock)
+    else:
+        print(result.stdout, end="")
+    return result.returncode
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    try:
+        sys.exit(main())
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        sys.exit(f"run: {error}")
