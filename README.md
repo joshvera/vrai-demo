@@ -42,30 +42,18 @@ one seed require all actions and named observations. Swap compares the same
 
 ## Reproduce a failure
 
-Start on clean main with the local [stage branches](DEMO.md).
+From a clean checkout, run `just bug` to list reports. Try `just bug client`
+or `just bug server` and follow the three taps. Leave the Swift server
+running on 8080 while a fresh session follows the matching
+[user report](prompts/README.md). See the [user-driven path](DEMO.md#user-driven-path)
+for saving a reviewed fix, comparing with main and stopping the server
+with `just bug-stop`.
 
-```sh
-just stage bug-client
-just repair client --dry-run
-just explain
-just replay-sim
-just record
-just stage main
-just drive swift system 867
-```
-
-Both phone recipes replay the full saved prefix against the current build.
-The last delivery should show 1 on A while the server holds 2. Recordings
-stay under recordings/. Explain writes a self-contained timeline.html
-beside the trace. Each recipe accepts a failure directory from the Saved
-line, defaulting to the newest divergent report. Reopening a timeline
-doesn't change that order. For a server-only comparison on working main,
-the following drive deliberately exits 14 at step 2.
-
-```sh
-just drive swift server 867 --bug assign
-just explain
-```
+A diverging drive saves a trace and checks it offline. Pass its Saved
+directory to `just explain` for a timeline.html or, for a system failure,
+to `just replay-sim` or `just record` for the full phone replay. With no
+directory they use the newest divergent report. Recordings stay under
+recordings/. The [scripted backup](DEMO.md#scripted-backup) needs no live agent.
 
 See the [HTTP contract](API.md), [driver protocol](DRIVER.md) and
 [limits](SHORTCUTS.md). A green campaign establishes sampled conformance
