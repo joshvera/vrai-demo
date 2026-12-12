@@ -5,12 +5,12 @@ running the command. See [DEMO.md](DEMO.md) for the offline presentation.
 
 | Branch | Rehearse | Repair target |
 |---|---|---|
-| `stage/bug-client` | `scripts/agent-loop.sh client --dry-run` | `ClientCore/Sources/ClientCore/TallyClient.swift` |
-| `stage/bug-swift` | `scripts/agent-loop.sh swift --dry-run` | `SwiftServer/Sources/SwiftServer/main.swift` |
-| `stage/bug-rust` | `scripts/agent-loop.sh rust --dry-run` | `rust-server/src/main.rs` (appendix) |
+| `stage/bug-client` | `just repair client --dry-run` | `ClientCore/Sources/ClientCore/TallyClient.swift` |
+| `stage/bug-swift` | `just repair swift --dry-run` | `SwiftServer/Sources/SwiftServer/main.swift` |
+| `stage/bug-rust` | `just repair rust --dry-run` | `rust-server/src/main.rs` (appendix) |
 
 These are committed bugs. No flag activates them. If a bug branch is
-missing, `scripts/seed-bug.sh client` creates it from the working revision
+missing, `just seed client` creates it from the working revision
 and commits the one-line change. Substitute `swift` or `rust` as needed.
 
 Dry runs start a real system campaign, save a fresh failure under
@@ -22,7 +22,8 @@ targets use `swift-system-seed867` in separate run directories.
 Seed 867 delivers A's 2 before 1. At step 16 (line 17 including reset),
 the server bug drops the total, acknowledgement and display to 1. With
 the client bug, the response and acknowledgement stay at 2. Only the
-display falls to 1. Use the saved `report.json` to tell them apart.
+display falls to 1. Use `just explain` for the timeline and `just replay-sim` for the phone
+before changing stages. Both accept the directory on the Saved line.
 
 ## What the guard checks
 
@@ -47,7 +48,7 @@ this run, including seed, inputs, trace and report. It checks again when
 Codex returns, before replay. Each attempt needs a new implementation
 edit that differs from the starting revision. Replay runs the failing
 seed first, followed by 867 through 1066, for at most three attempts.
-Review the actual fix with `git diff` even when the sample passes.
+Review the actual fix with `just changes HEAD` even when the sample passes.
 
 The check excludes untracked build and log output under `build/`,
 `failures/`, package `.build/` directories, `rust-server/target/`, the
@@ -60,18 +61,17 @@ regressions, then start a fresh baseline. Keep the original failure.
 
 ## Offline checks
 
-Run from this demo clone with local `main`, `lane/walkthrough` and
-`stage/bug-swift`. Each command creates a disposable clone under `build/`.
+Run from the working branch with full local history. Each command creates a disposable clone under `build/`.
 Only the `codex` executable is replaced, through the test process's PATH.
 The campaigns, offline checks and replays use real binaries.
 
 ```sh
-scripts/check-repair-guard.sh --base
-scripts/check-repair-guard.sh --model
-scripts/check-repair-guard.sh
+just guard --base
+just guard --model
+just guard
 ```
 
-The base check uses the Swift bug with the old loop on `main`. Removing
+The base check uses the Swift bug with the old loop at da4931a. Removing
 `display` from the required fields leaves the model hash unchanged and
 reaches replay. The fixture exits 49 on its second call. The model check
 shows Sunday's rejected edit. The full check rejects forbidden edits and
@@ -81,14 +81,14 @@ applies the prepared client and Swift fixes, one per seeded branch.
 
 Run each pair separately with Codex access. Review and preserve the first
 edit before switching branches. Sunday's dry runs skip Codex and use the
-prepared fixes on `lane/walkthrough`.
+prepared fixes on main.
 
 ```sh
-git switch stage/bug-client
-scripts/agent-loop.sh client
+just stage bug-client
+just repair client
 ```
 
 ```sh
-git switch stage/bug-swift
-scripts/agent-loop.sh swift
+just stage bug-swift
+just repair swift
 ```

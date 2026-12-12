@@ -35,13 +35,26 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.vrai.demo.TallyAppTests
         GENERATE_INFOPLIST_FILE: YES
+  TallyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: TallyApp
+    settings:
+      base:
+        TEST_TARGET_NAME: TallyApp
+        PRODUCT_BUNDLE_IDENTIFIER: org.vrai.demo.TallyUITests
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   TallyApp:
     build:
       targets:
         TallyApp: all
     test:
-      targets: [TallyAppTests]
+      targets: [TallyAppTests, TallyUITests]
       environmentVariables:
+        TALLY_REPLAY: $(TALLY_REPLAY)
+        TALLY_URL: $(TALLY_URL)
         TALLY_SMOKE_URL: $(TALLY_SMOKE_URL)
         TALLY_SMOKE_MERGE: $(TALLY_SMOKE_MERGE)

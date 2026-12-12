@@ -54,7 +54,7 @@ print(f"Failing step {outcome['line'] - 1} (trace line {outcome['line']}), repor
 print("Last observations from trace.jsonl:")
 print("\n".join(trace.read_text().splitlines()[-3:]))
 print("spock trace check:", check.stdout.splitlines()[0])
-print(f"Replay with SPOCK_DRIVE_SEED={seed} ./run --backend {backend} --model system")
+print(f"Replay with just drive {backend} system {seed}")
 PY
 }
 

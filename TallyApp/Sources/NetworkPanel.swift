@@ -21,6 +21,8 @@ struct NetworkPanel: View {
                       systemImage: "arrow.down.right.circle.fill")
                     .font(.headline)
                     .foregroundStyle(.red)
+                    // Keep frames arriving during the final pause in simulator recordings.
+                    .symbolEffect(.pulse, isActive: ProcessInfo.processInfo.environment["TALLY_REPLAY_CONTROLS"] == "1")
             }
             if queue.isEmpty {
                 Text("Turn on Offline, then tap + and Sync to queue each update.")

@@ -8,7 +8,7 @@ check() {
     "$SPOCK" check model/sync.spock --model "$1" --no-cache
 }
 
-echo "All counts come from bounded model checking. HTTP starts only with ./run."
+echo "All counts come from bounded model checking. HTTP starts only with just drive."
 check protocol 'arbitrary submissions and merge' 'nothing'
 check fifo 'two clients, FIFO queue and server' 'nothing'
 check lossy 'two clients, loss, reordering and server' 'nothing'
