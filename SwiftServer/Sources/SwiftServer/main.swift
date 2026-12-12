@@ -6,15 +6,17 @@ struct Tally: Sendable {
     private let storage = OSAllocatedUnfairLock(initialState: [0, 0])
     let assign: Bool
 
-    func apply(_ request: Request) -> [Int] {
+    func apply(_ request: Request) -> (counts: [Int], stale: Bool) {
         storage.withLock { counts in
+            var stale = false
             switch request {
             case .state: break
             case .reset: counts = [0, 0]
             case let .submit(device, count):
+                stale = count < counts[device]
                 counts[device] = assign ? count : max(counts[device], count)
             }
-            return counts
+            return (counts, stale)
         }
     }
 }
@@ -28,9 +30,9 @@ func serve(_ socket: Int32, tally: Tally) {
     var reader = Reader(socket: socket)
     let reply: Data
     do {
-        let counts = tally.apply(try reader.request())
+        let (counts, stale) = tally.apply(try reader.request())
         let body = #"{"total":\#(counts[0] + counts[1]),"counts":[\#(counts[0]),\#(counts[1])]}"#
-        reply = response(status: "200 OK", body: body)
+        reply = response(status: "200 OK", body: body, stale: stale)
     } catch {
         switch error {
         case .badRequest:

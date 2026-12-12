@@ -45,8 +45,9 @@ final class FakeServer {
     deinit { source.cancel() }
 
     private static func handle(_ connection: FileHandle, host: String, mode: Mode, counts: inout [Int]) -> Data {
-        func response(_ status: String, _ body: String) -> Data {
-            let headers = "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+        func response(_ status: String, _ body: String, stale: Bool = false) -> Data {
+            let marker = stale ? "Tally-Stale: 1\r\n" : ""
+            let headers = "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\n\(marker)Connection: close\r\n\r\n"
             return Data((headers + body).utf8)
         }
         let bad = response("400 Bad Request", #"{"error":"bad_request"}"#)
@@ -76,6 +77,7 @@ final class FakeServer {
         guard body.count == length else { return bad }
         if mode == .unavailable { return bad }
         if mode == .malformed { return response("200 OK", #"{"total":0,"counts":[0]}"#) }
+        var stale = false
         switch lines.first {
         case "POST /reset HTTP/1.1":
             guard body.isEmpty else { return bad }
@@ -87,9 +89,10 @@ final class FakeServer {
                   let fields = try? JSONDecoder().decode([String: Int].self, from: body),
                   fields.count == 2, let d = fields["device"], let c = fields["count"],
                   (0...1).contains(d), (0...3).contains(c) else { return bad }
+            stale = c < counts[d]
             counts[d] = mode == .assign ? c : max(counts[d], c)
         default: return response("404 Not Found", #"{"error":"not_found"}"#)
         }
-        return response("200 OK", #"{"total":\#(counts[0] + counts[1]),"counts":[\#(counts[0]),\#(counts[1])]}"#)
+        return response("200 OK", #"{"total":\#(counts[0] + counts[1]),"counts":[\#(counts[0]),\#(counts[1])]}"#, stale: stale)
     }
 }

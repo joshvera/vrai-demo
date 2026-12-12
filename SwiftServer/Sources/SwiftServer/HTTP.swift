@@ -114,8 +114,10 @@ struct Reader {
     }
 }
 
-func response(status: String, body: String) -> Data {
+func response(status: String, body: String, stale: Bool = false) -> Data {
     let head = "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\n"
-        + "Content-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+        + "Content-Length: \(body.utf8.count)\r\n"
+        + (stale ? "Tally-Stale: 1\r\n" : "")
+        + "Connection: close\r\n\r\n"
     return Data((head + body).utf8)
 }

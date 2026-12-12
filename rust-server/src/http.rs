@@ -117,9 +117,20 @@ fn submit(body: &str) -> Result<Request, Error> {
     })
 }
 
-pub fn response(result: Result<[u8; 2], Error>) -> String {
+#[derive(Debug, PartialEq)]
+pub struct Snapshot {
+    pub counts: [u8; 2],
+    pub stale: bool,
+}
+
+pub fn response(result: Result<Snapshot, Error>) -> String {
+    let marker = if matches!(&result, Ok(snapshot) if snapshot.stale) {
+        "Tally-Stale: 1\r\n"
+    } else {
+        ""
+    };
     let (status, body) = match result {
-        Ok([a, b]) => (
+        Ok(Snapshot { counts: [a, b], .. }) => (
             "200 OK",
             format!(r#"{{"total":{},"counts":[{a},{b}]}}"#, a + b),
         ),
@@ -127,7 +138,7 @@ pub fn response(result: Result<[u8; 2], Error>) -> String {
         Err(NotFound) => ("404 Not Found", r#"{"error":"not_found"}"#.to_owned()),
     };
     format!(
-        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{marker}Connection: close\r\n\r\n{body}",
         body.len()
     )
 }
