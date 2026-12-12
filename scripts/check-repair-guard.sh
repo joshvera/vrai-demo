@@ -10,8 +10,9 @@ export SPOCK=${SPOCK:-"$PWD/.spock/bin/spock"}
 mkdir -p build
 kit=$(mktemp -d "$PWD/build/guard.XXXXXXXX")
 trap 'rm -rf "$kit"' EXIT
-git clone -q --local --no-hardlinks --branch lane/walkthrough . "$kit/repo"
+git clone -q --local --no-hardlinks . "$kit/repo"
 cd "$kit/repo"
+git branch demo-base
 export PATH="$kit:$PATH"
 export client=ClientCore/Sources/ClientCore/TallyClient.swift
 export swift=SwiftServer/Sources/SwiftServer/main.swift
@@ -38,8 +39,8 @@ case $edit in
         mkdir -p ClientCore/.build/debug
         echo 'build output' > ClientCore/.build/debug/test.log
         echo 'campaign output' > failures/test.log
-        git restore --source=lane/walkthrough --worktree -- "$client" ;;
-    server) git restore --source=lane/walkthrough --worktree -- "$swift" ;;
+        git restore --source=demo-base --worktree -- "$client" ;;
+    server) git restore --source=demo-base --worktree -- "$swift" ;;
     *) exit 2 ;;
 esac
 FIXTURE
@@ -55,9 +56,9 @@ exercise() {
 }
 
 if [[ ${1-} == --base ]]; then
-    git switch -q --detach origin/main
+    git switch -q --detach da4931a
     git rev-parse HEAD
-    git restore --source=origin/stage/bug-swift --worktree -- "$swift"
+    scripts/seed-bug.sh swift >"$log" 2>&1
     digest=$(git hash-object model/sync.spock)
     exercise driver swift 49
     git diff --no-ext-diff -- "$driver"
@@ -103,12 +104,12 @@ repair() {
     exercise "$1" "$2" 0
     grep -Fx 'Replay 867 after repair 1' "$log"
     grep -F 'After: replay 867 passed, 200 seeds passed in 1 repair(s).' "$log"
-    git diff --quiet lane/walkthrough -- "$3"
+    git diff --quiet demo-base -- "$3"
     git show :README.md | grep -qx 'existing work'
     grep -qx 'untracked work' notes.txt
     git restore --staged --worktree -- README.md "$3"
 }
 repair phone client "$client"
-git switch -q lane/walkthrough
+git switch -q demo-base
 scripts/seed-bug.sh swift >"$log" 2>&1
 repair server swift "$swift"

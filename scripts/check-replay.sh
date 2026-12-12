@@ -22,7 +22,7 @@ for backend in swift rust; do
         args=(--backend "$backend" --model "$model" --bug assign)
         diverge "${args[@]}" --seeds 867..1067
         dir="$TALLY_FAILURES/$backend-$model-seed867"
-        grep -Fx "SPOCK_DRIVE_SEED=867 ./run ${args[*]}" "$TALLY_FAILURES/output"
+        grep -Fx "just drive $backend $model 867 --bug assign" "$TALLY_FAILURES/output"
         grep -Fxq 867 "$dir/seed"
         test -s "$dir/trace.jsonl"
         test -s "$dir/report.json"

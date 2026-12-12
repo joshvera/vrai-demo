@@ -1,0 +1,89 @@
+set positional-arguments
+set quiet
+export CLANG_MODULE_CACHE_PATH := justfile_directory() / "build/ModuleCache"
+
+# List the demo commands.
+default:
+    just --list
+
+# Prepare Spock if missing, both servers, Drive and the simulator app.
+setup: _spock _servers
+    swift build --package-path Drive -c release
+    scripts/app-build.sh
+
+_spock:
+    test -x "${SPOCK:-.spock/bin/spock}" || scripts/build-spock.sh
+    "${SPOCK:-.spock/bin/spock}" --version
+
+_servers:
+    mkdir -p "$CLANG_MODULE_CACHE_PATH"
+    swift build --package-path SwiftServer -c release
+    cargo build --manifest-path rust-server/Cargo.toml --release --offline
+
+# Run all non-UI checks on the working version.
+check: _servers sizes
+    fixtures/check.sh
+    swift test --package-path ClientCore
+    swift test --package-path Drive
+    cargo test --manifest-path rust-server/Cargo.toml --offline
+    for backend in swift rust; do scripts/api-conformance.sh "$backend" && scripts/concurrency-smoke.sh "$backend" || exit 1; done
+    scripts/check-replay.sh
+    just guard --base
+    just guard
+    just swap
+
+# Count five bounded models and catch a deliberate violation.
+sizes:
+    scripts/sizes.sh
+
+# Drive swift or rust with server or system, a seed or an exclusive range.
+drive backend="swift" model="system" seeds="0..200" *options:
+    unset SPOCK_DRIVE_SEED; ./run --backend "$1" --model "$2" --seeds "$3" "${@:4}"
+
+# Rehearse with --dry-run or let Codex repair client, swift or rust.
+repair target option="":
+    scripts/agent-loop.sh "$1" ${2:+"$2"}
+
+# Exercise the repair guard in a disposable clone (--model for Sunday).
+guard option="":
+    scripts/check-repair-guard.sh ${1:+"$1"}
+
+# Show the current branch, edits and local stages.
+status:
+    git status --short --branch
+    git branch --list 'stage/*'
+
+# Switch a clean checkout to main, bug-client, bug-swift, bug-rust, feature-model or feature-stale.
+stage name:
+    #!/usr/bin/env bash
+    set -eu
+    case ${1#stage/} in
+        main) branch=main ;;
+        bug-client|bug-swift|bug-rust|feature-model|feature-stale) branch=stage/${1#stage/} ;;
+        *) echo 'Unknown stage. See just status.' >&2; exit 2 ;;
+    esac
+    if [[ -n $(git status --porcelain --untracked-files=all) ]]; then
+        echo 'Preserve your changes before switching. See just status.' >&2
+        exit 1
+    fi
+    git switch --no-guess "$branch"
+
+# Create a missing local bug stage from a clean working version.
+seed target:
+    scripts/seed-bug.sh "$1"
+
+# Show the current stage changes relative to main, or pass a stage to compare.
+changes base="main":
+    git --no-pager diff --no-ext-diff "$1" --
+
+# Build, boot, install and launch with a private Swift server until Ctrl-C.
+app:
+    scripts/app.sh
+
+# Run the simulator model tests with max or assign.
+smoke merge="max":
+    case $1 in max) scripts/app-smoke.sh ;; assign) scripts/app-smoke.sh --bug assign ;; *) exit 2 ;; esac
+
+# Compare 200 system seeds and three full traces on Swift and Rust.
+swap:
+    scripts/swap.sh

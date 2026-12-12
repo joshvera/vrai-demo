@@ -112,7 +112,7 @@ final class CampaignTests: XCTestCase {
             process.waitUntilExit()
             print("assign system exit \(process.terminationStatus)", text.split(separator: "\n").suffix(2).joined(separator: "\n"))
             XCTAssertEqual(process.terminationStatus, 14)
-            XCTAssertTrue(text.contains("SPOCK_DRIVE_SEED=867 ./run " + args.joined(separator: " ")))
+            XCTAssertTrue(text.contains("just drive swift system 867 --base-url \(server.baseURL) --bug assign"))
             return try JSONDecoder().decode(Report.self, from: Data(contentsOf: folder.appending(path: "done.json")))
         }
 

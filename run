@@ -104,15 +104,16 @@ def save_failure(args: argparse.Namespace, done: dict, spock: str) -> None:
                                   "--model", args.model, "--json"], stdout=report)
     print(f"{done['failure']} seed={seed} step={done.get('step')}: {done['message']}")
     print(f"Saved {folder}/ (trace check exit {checked.returncode})")
-    replay = ["./run", "--backend", args.backend, "--model", args.model]
+    options = []
     if args.base_url:
-        replay += ["--base-url", args.base_url]
+        options += ["--base-url", args.base_url]
     if args.bug:
-        replay += ["--bug", args.bug]
+        options += ["--bug", args.bug]
+    replay = ["just", "drive", args.backend, args.model]
     if seed is not None:
-        print(f"SPOCK_DRIVE_SEED={seed} {shlex.join(replay)}")
+        print(shlex.join([*replay, str(seed), *options]))
     if seed is None or done["failure"] == "coverage":
-        print("Campaign replay:", shlex.join(replay + ["--seeds", args.seeds]))
+        print("Campaign replay:", shlex.join([*replay, args.seeds, *options]))
 
 
 def main() -> int:
