@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-unset SPOCK_DRIVE_SEED TALLY_BUG TALLY_TRACES
+unset SPOCK_DRIVE_SEED TALLY_BUG TALLY_TRACES TALLY_DRIVE
 export SPOCK=${SPOCK:-"$PWD/.spock/bin/spock"}
 
 dry=false
@@ -15,18 +15,22 @@ for arg in "$@"; do
 done
 if [[ -z $target ]]; then echo "usage: $0 swift|rust|client [--dry-run]" >&2; exit 2; fi
 backend=$target
-if [[ $target == client ]]; then backend=swift; fi
+case $target in
+    client) backend=swift; file=ClientCore/Sources/ClientCore/TallyClient.swift ;;
+    swift) file=SwiftServer/Sources/SwiftServer/main.swift ;;
+    rust) file=rust-server/src/main.rs ;;
+esac
 
 # Only prompt on a fresh, independently checked divergence.
 prompt() {
-    python3 - "$target" "$backend" "$1" <<'PY'
+    python3 - "$target" "$backend" "$file" "$1" <<'PY'
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 
-target, backend, directory = sys.argv[1:]
+target, backend, file, directory = sys.argv[1:]
 folder = Path(directory)
 seed = (folder / "seed").read_text().strip()
 inputs = json.loads((folder / "inputs.json").read_text())
@@ -38,11 +42,12 @@ check = subprocess.run([os.environ["SPOCK"], "trace", "check", "model/sync.spock
 if check.returncode != 14 or outcome["kind"] != "diverges":
     sys.exit("Offline check did not confirm the divergence")
 why = outcome["misses"][0]["why"]
-print("The model in model/sync.spock is frozen. No commits or network.")
+print("The contract in model/sync.spock is frozen. No staging, commits or network.")
+print("If the model is wrong, stop and ask Josh to approve a separate contract change.")
 if target == "client":
-    print("Edit only ClientCore/Sources/ClientCore/TallyClient.swift. Fix ClientCore, leaving the server and driver unchanged.")
+    print(f"Edit only {file}. Fix ClientCore, leaving the server and driver unchanged.")
 else:
-    print(f"Edit only the {backend} server merge. Preserve the optional TALLY_BUG=assign mode.")
+    print(f"Edit only {file}. Fix the {backend} server merge. Preserve the optional TALLY_BUG=assign mode.")
 print(f"Seed {seed} (system), artifacts in {folder}")
 print("Inputs:", json.dumps(inputs, separators=(",", ":")))
 print(f"Failing step {outcome['line'] - 1} (trace line {outcome['line']}), report.json:", json.dumps(why))
@@ -55,7 +60,7 @@ PY
 
 mkdir -p failures
 work=$(mktemp -d failures/agent.XXXXXXXX)
-model=$(git hash-object model/sync.spock)
+baseline=$(python3 scripts/repair-guard.py "$file")
 run=(./run --backend "$backend" --model system)
 attempt=0
 while true; do
@@ -89,11 +94,7 @@ while true; do
         echo "Before: $before. Dry run: skipped Codex, replay and rerun."
         exit 0
     fi
-    "${command[@]}"
-    if [[ $(git hash-object model/sync.spock) != "$model" ]]; then
-        echo "Frozen model changed, stopping before replay." >&2
-        exit 1
-    fi
+    python3 scripts/repair-guard.py "$file" "$work" "${command[@]}" 3<<< "$baseline"
     attempt=$((attempt + 1))
     echo "Replay $seed after repair $attempt"
     replay=0
