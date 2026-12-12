@@ -3,13 +3,45 @@
 “Two people walk in. A phone sends 2 and then an old message says 1.
 Where could a person disappear?”
 
+## User-driven path
+
+Start with the [README setup](README.md#from-the-repository-root), a clean
+checkout and port 8080 free. `just bug` lists both reports.
+
+1. Run `just bug client`. A has already queued two offline counts. Under
+   **Network**, tap **Deliver** for **Count 2**, wait for A to show 2,
+   then **Deliver** for **Count 1**. Pause on the red warning. A shows 1.
+   Tap **Sync** on B. B reads 2.
+2. Open a fresh Claude or Codex session in this repository. Type exactly
+   `Follow prompts/find-the-bug-client.md` or paste the
+   [report](prompts/find-the-bug-client.md).
+3. Watch it drive vrai, explain the counterexample, isolate the fault and
+   apply a guarded fix. Look for the failing seed to pass, then 200 green
+   seeds. Review `just changes HEAD`. Run `just save-fix` to stash that
+   single edit locally before switching. The launcher refuses a dirty tree.
+4. Run `just fixed client` to compare with the prepared fix on main.
+   Repeat the three taps. Both totals should stay at 2 after B syncs.
+   Finish with `just bug-stop`.
+
+For the second report, use `just bug server` and the same taps. B reads 1.
+Type `Follow prompts/find-the-bug-server.md`. Review and save the fix
+as above, then try `just fixed server` and `just bug-stop`.
+
+For a hands-free check, run `just bug-taps client`, `just bug-taps server`
+or `just bug-taps fixed` immediately after the corresponding launch, before
+any manual taps. Each test uses the running server on 8080.
+
+## Scripted backup
+
+Keep the live agent out of this path. The dry runs print the prompts and
+main contains the prepared fixes.
+
 ## Before the clock
 
 Use the [README toolchain](README.md) at the repository root on clean main.
 Check for all three bug stages, feature-model and feature-stale. Keep one
 iPhone simulator visible. If several are booted, the newest standard iPhone
-wins. Finish each command before starting the next. Live Codex is off today.
-The repair prompts are real, and main contains the prepared fixes.
+wins. Finish each command before starting the next.
 
 ```sh
 just status

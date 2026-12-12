@@ -40,6 +40,12 @@ struct DeviceCard: View {
             .accessibilityLabel("Sync \(device.name)")
             .disabled(!model.canSync(device))
             .opacity(model.canSync(device) ? 1 : 0.5)
+            if !model.canSync(device) {
+                Text("Offline: nothing new to send")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("Sync hint \(device.name)")
+            }
             Toggle("Offline", isOn: Binding(
                 get: { model.offline(device) },
                 set: { model.setOffline($0, for: device) }

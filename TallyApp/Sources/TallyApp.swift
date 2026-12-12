@@ -77,6 +77,15 @@ struct TallyScreen: View {
         .foregroundStyle(Color(red: 0.08, green: 0.12, blue: 0.21))
         .tint(Color(red: 0.08, green: 0.12, blue: 0.21))
         .fontDesign(.rounded)
+        .task {
+            guard ProcessInfo.processInfo.environment["TALLY_WALKTHROUGH"] == "1",
+                  model.client(.a).local == 0 else { return }
+            model.setOffline(true, for: .a)
+            for _ in 1...2 {
+                model.client(.a).increment()
+                await model.sync(.a)
+            }
+        }
         .alert("Reset both devices and server?", isPresented: $confirmingReset) {
             Button("Reset", role: .destructive) { Task { await model.reset() } }
             Button("Cancel", role: .cancel) {}

@@ -2,10 +2,18 @@
 
 “Two people walk in. An old message says one. Where did the other person go?”
 
+**Live path** · `just bug client`. Deliver 2, wait, deliver 1, then Sync B.
+Pause on A = 1, B = 2. In a fresh session type
+`Follow prompts/find-the-bug-client.md`. Review the diff, seed replay and
+200 seeds. `just save-fix` stashes the edit. Repeat on `just fixed client`,
+then `just bug-stop`. [Server variant and taps](DEMO.md#user-driven-path).
+
+## Scripted backup
+
 Follow [warm-up](DEMO.md#before-the-clock). Keep both fallback clips and
 the guard rejection handy. Each replay builds the current stage and runs
 a private server. Finish one simulator command before starting another.
-Both Codex prompts stop before editing. Main holds the prepared fixes.
+Both dry runs stop before editing. Main holds the prepared fixes.
 
 | Time | Do | Point out |
 |---|---|---|

@@ -1,0 +1,2 @@
+- [find-the-bug-client.md](find-the-bug-client.md) · A drops from 2 to 1 and B reads 2 after Sync.
+- [find-the-bug-server.md](find-the-bug-server.md) · A drops from 2 to 1 and B reads 1 after Sync.
