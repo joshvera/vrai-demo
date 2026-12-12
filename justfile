@@ -91,3 +91,15 @@ swap:
 # Explain the latest divergence or a saved failure and write timeline.html.
 explain failure-dir="":
     python3 -B scripts/failure.py "$1"
+
+# Rehearse the opening taps on a fresh phone and Swift server.
+opening:
+    scripts/replay.sh opening
+
+# Tap a saved system failure in the simulator on the matching stage.
+replay-sim failure-dir="" delay="0.7":
+    scripts/replay.sh replay "$1" "$2"
+
+# Save a simulator replay as a local fallback video in recordings/.
+record failure-dir="" delay="0.7":
+    scripts/replay.sh record "$1" "$2"

@@ -11,6 +11,7 @@ if [[ $# == 0 ]]; then
 else
     destination="platform=iOS Simulator,id=${TALLY_PHONE:-$(scripts/phone.sh)}"
 fi
-xcodebuild -quiet -project TallyApp/TallyApp.xcodeproj -scheme TallyApp \
+if [[ ${TALLY_TEST_LOG:-} != full ]]; then set -- -quiet "$@"; fi
+xcodebuild -project TallyApp/TallyApp.xcodeproj -scheme TallyApp \
     -destination "$destination" -derivedDataPath ./build/DerivedData -jobs 6 \
     -disableAutomaticPackageResolution -skipPackageUpdates "$@"

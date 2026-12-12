@@ -77,6 +77,20 @@ final class TallyModel {
         }
     }
 
+    // Drive can read or retry the last snapshot even with newer work to send.
+    func refresh(_ device: Device) async {
+        await perform {
+            let client = client(device)
+            let previous = client.display
+            try await client.refresh()
+            recordTotal(client, previous: previous)
+        }
+    }
+
+    func retry(_ device: Device) async {
+        await perform { try await client(device).retry() }
+    }
+
     func deliver(_ message: Submission) async {
         guard queue.contains(message) else { return }
         await perform {
