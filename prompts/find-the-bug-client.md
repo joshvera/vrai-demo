@@ -21,16 +21,19 @@ presenter notes or bug setup scripts to find the answer.
    to 1. Include both sends, the delivery order and B's final read.
    Run `just spock check model/sync.spock --model system --no-cache`.
    A passing model still needs an implementation check.
-2. Run `just drive swift system 867`. This schedule exercises the delivery
-   order amid other actions. Look for the first divergence. Drive stops
-   there, possibly before B reads. It runs `spock trace check` on the
-   observed prefix. Require a conformance failure and trace check exit 14.
-   If missing, try `just drive swift system 867..1067`. If you cannot
-   reproduce the symptom, report the gap and stop.
+2. Run `TALLY_FAILURES=failures/report-client just drive swift system 867`
+   to keep this report separate. Seed 867 includes a retry and an unsent
+   third increment. Compare the 2 then 1 deliveries. Drive stops at the
+   first mismatch, before the final Sync on B in my report. It runs
+   `spock trace check` on that prefix. Look for a conformance failure and
+   **trace check exit 14**. A startup failure proves nothing. If the seed
+   passes, try `just drive swift system 867..1067`. If you cannot reproduce
+   the symptom, report the gap and stop.
 3. Run `just explain` with the **Saved** directory from that system run.
    Compare inputs.json, trace.jsonl and report.json. Line 1 is reset.
    Record the seed, failing step, expected and observed store, ack and
-   display. Run `just drive swift server 867` to isolate HTTP submissions.
+   display. Isolate HTTP submissions with
+   `TALLY_FAILURES=failures/report-client just drive swift server 867`.
    Explain its own Saved directory if it diverges. The models generate
    different schedules. Use the first mismatching fields and the independent
    server result to locate the fault before reading implementation code.
@@ -42,10 +45,12 @@ presenter notes or bug setup scripts to find the answer.
    unified diff to `build/fix.patch` with `--- a/...` and `+++ b/...` paths
    and context. Leave tracked files clean until the repair guard applies it.
    Run `just apply-fix TARGET DIRECTORY`, substituting the chosen target
-   and the system Saved directory. Stop on a guard rejection.
+   and the full system Saved directory (the folder containing report.json).
+   Stop on a guard rejection.
 5. Replay the **actual failing system seed** with `just drive swift system 867`
    (replace 867 if different), then repeat `just drive swift server 867`
-   and run `just drive swift system 867..1067` for 200 seeds. Report the
+   and run `just drive swift system 867..1067` for 200 seeds. Only the range
+   checks coverage. Look for six actions and zero unsupported inputs. Report the
    counterexample, diagnosis, `just changes HEAD` diff and before/after
    evidence, including coverage and any failures. Leave the fix unstaged
    for review. Don't stash, commit or switch branches.
