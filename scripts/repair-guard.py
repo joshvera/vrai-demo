@@ -49,7 +49,8 @@ def snapshot() -> dict[str, str]:
 
 
 def check(original: dict[str, str], current: dict[str, str], target: str) -> None:
-    for name in sorted(original.keys() | current.keys(), key=lambda path: path == "HEAD"):
+    # A rename changes multiple paths. Report them consistently across hash seeds.
+    for name in sorted(original.keys() | current.keys(), key=lambda path: (path == "HEAD", path)):
         if name != target and original.get(name) != current.get(name):
             sys.exit(f"Repair stopped before replay. Protected path changed: {name}")
     if original[target].split()[0] != current.get(target, "missing").split()[0]:
