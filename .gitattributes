@@ -3,3 +3,4 @@
 /scripts/check-session.py export-ignore
 /scripts/seed-bug.sh export-ignore
 /scripts/session.py export-ignore
+/fixtures export-ignore

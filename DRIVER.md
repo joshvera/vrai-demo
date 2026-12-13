@@ -31,7 +31,7 @@ writers. The driver schedules the network, including loss, without timers.
 4. Save `{"done":...}` without replying. Wait for exit (0 success, 14 divergence,
    16 coverage failure, 150 spec or runtime error). On failure keep the seed,
    step, inputs, trace and message. Write the decoded `done.trace` string as
-   JSONL for replay. The [fixtures](fixtures/) show the offline format.
+   JSONL for replay. Saved traces show the offline format.
 
 ## Inputs
 

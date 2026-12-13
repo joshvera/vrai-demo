@@ -30,8 +30,9 @@ serve backend="swift": _servers
         *) exit 2 ;;
     esac
 
-# Check the saved server, system and deliberately divergent model traces.
+# Check the saved model traces in the presenter checkout.
 fixtures:
+    test -f fixtures/check.sh || { echo 'Run this command in the presenter checkout.' >&2; exit 1; }
     fixtures/check.sh
 
 # Run all non-UI checks in the presenter checkout.
