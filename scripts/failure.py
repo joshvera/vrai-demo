@@ -17,7 +17,7 @@ def latest() -> Path:
                 return report.parent
         except (ValueError, KeyError):
             continue
-    raise ValueError("No saved divergence. Run just repair client --dry-run on the client stage.")
+    raise ValueError("No saved divergence. Run just drive to look for one.")
 
 
 class Failure:

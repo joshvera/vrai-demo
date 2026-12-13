@@ -28,9 +28,8 @@ def plan(failure: Failure, delay: float) -> None:
     payload = json.dumps(dict(steps=steps, delay=delay), separators=(",", ":"))
     store = failure.trace[-1]["state"]["store"]
     expected = json.dumps(dict(total=store["total"], counts=store["counts"]), separators=(",", ":"))
-    target = "client" if {d["path"] for d in failure.differences} == {"display"} else failure.backend
     print(failure.backend, "assign" if failure.bug == "assign" else "default",
-          f"{target}-seed{failure.seed}", expected, base64.b64encode(payload.encode()).decode())
+          f"seed{failure.seed}", expected, base64.b64encode(payload.encode()).decode())
 
 
 if __name__ == "__main__":

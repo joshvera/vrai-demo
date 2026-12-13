@@ -1,2 +1,5 @@
 /PRESENTER.md export-ignore
+/scripts/check-repair-guard.sh export-ignore
+/scripts/check-session.py export-ignore
+/scripts/seed-bug.sh export-ignore
 /scripts/session.py export-ignore

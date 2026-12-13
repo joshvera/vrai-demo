@@ -36,8 +36,8 @@ serve backend="swift" merge="max": _servers
 fixtures:
     fixtures/check.sh
 
-# Run all non-UI checks on the working version.
-check: _servers sizes fixtures
+# Run all non-UI checks in the presenter checkout.
+check: check-session _servers sizes fixtures
     swift test --package-path ClientCore
     swift test --package-path Drive
     cargo test --manifest-path rust-server/Cargo.toml --offline
@@ -46,6 +46,11 @@ check: _servers sizes fixtures
     just guard --base
     just guard
     just swap
+
+# Check the isolated exercise lifecycle in a disposable repository.
+check-session:
+    test -f scripts/check-session.py || { echo 'Run this command in the presenter checkout.' >&2; exit 1; }
+    PYTHONOPTIMIZE=2 python3 -B scripts/check-session.py
 
 # Count five bounded models and catch a deliberate violation.
 sizes:
@@ -65,6 +70,7 @@ repair target option="":
 
 # Exercise the repair guard in a disposable clone (--model for Sunday).
 guard option="":
+    test -f scripts/check-repair-guard.sh || { echo 'Run this command in the presenter checkout.' >&2; exit 1; }
     scripts/check-repair-guard.sh ${1:+"$1"}
 
 # Apply build/fix.patch to the diagnosed target under the repair guard.
