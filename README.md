@@ -3,9 +3,8 @@
 Two devices count offline. Each submits its absolute count. The server
 keeps each device's maximum so a delayed snapshot cannot erase a person.
 The [Sunday walkthrough](DEMO.md) uses one [Spock](https://github.com/joshvera/vrai)
-model to isolate a client bug and a server bug, then changes the model first
-to flag stale submissions. See the [speaker notes](PRESENTER.md) and
-[repair loop](AGENT-LOOP.md).
+model to diagnose a dropped count, then changes the model first to flag
+stale submissions. See the [repair loop](AGENT-LOOP.md).
 
 ## From the repository root
 
@@ -42,15 +41,13 @@ one seed require all actions and named observations. Swap compares the same
 
 ## Reproduce a failure
 
-From a clean checkout, run `just bug` to list reports. Try `just bug client`
-or `just bug server` and follow the three taps. Leave the Swift server
-running on 8080 while a fresh session follows the matching
-[user report](prompts/README.md). See the [user-driven path](DEMO.md#user-driven-path)
-for saving a reviewed fix, comparing with main and stopping the server
-with `just bug-stop`.
+Use the [user report](prompts/find-the-bug.md) in the workspace provided for
+the exercise. Start with the bounded system model and compare the observed
+fields with the contract at the first mismatch. The historical guard fixture
+in `just check` requires a presenter checkout with full history.
 
-A diverging drive saves a trace and checks it offline. Pass its Saved
-directory to `just explain` for a timeline.html or, for a system failure,
+A diverging `just drive` saves a trace under `failures/report/` and checks it
+offline. Pass its Saved directory to `just explain` for a timeline.html or, for a system failure,
 to `just replay-sim` or `just record` for the full phone replay. With no
 directory they use the newest divergent report. Recordings stay under
 recordings/. The [scripted backup](DEMO.md#scripted-backup) needs no live agent.

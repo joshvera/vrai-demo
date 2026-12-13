@@ -5,49 +5,31 @@ Where could a person disappear?”
 
 ## User-driven path
 
-Start with the [README setup](README.md#from-the-repository-root), a clean
-checkout and port 8080 free. `just bug` lists both reports.
+Start from the presenter checkout with the kit installed and port 8080 free.
 
-1. Run `just bug client`. The app opens with A offline and two counts
-   waiting under **Network**: Count 1 on the top row, Count 2 on the bottom
-   row. Leave the Offline switches and **+** buttons alone.
-   - Tap **Deliver** on the **bottom** row (Count 2). A's server total: 2.
-   - Tap **Deliver** on the row that is left (Count 1). A's server total
-     falls to 1, with a red warning. That's the bug.
-   - Tap **Sync** on B. B's server total: 2, so the server kept both.
-
-   Delivering the top row first doesn't show the bug (the newer count
-   arrives last). To start over, run `just bug client` again.
-2. Open a fresh Claude or Codex session in this repository. Type exactly
-   `Follow prompts/find-the-bug-client.md` or paste the
-   [report](prompts/find-the-bug-client.md).
-3. Watch it drive vrai, explain the counterexample, isolate the fault and
-   apply a guarded fix. Look for the failing seed to pass, then 200 green
-   seeds. Review `just changes HEAD`. Run `just save-fix` to stash that
-   single edit locally before switching. The launcher refuses a dirty tree.
-4. Run `just fixed client` to compare with the prepared fix on main.
-   Repeat the three taps. Both totals should stay at 2 after B syncs.
-   Finish with `just bug-stop`.
-
-For the second report, use `just bug server` and the same taps. B reads 1.
-Type `Follow prompts/find-the-bug-server.md`. Review and save the fix
-as above, then try `just fixed server` and `just bug-stop`.
-
-For a hands-free check, run `just bug-taps client`, `just bug-taps server`
-or `just bug-taps fixed` immediately after the corresponding launch, before
-any manual taps. Each test uses the running server on 8080.
+1. Run `just bug` to draw an exercise, or pass an opaque ID from the answer
+   key. The app opens with A offline and two counts waiting in **Network**.
+   Tap **Deliver** beside **Count 2**, then beside **Count 1**. Tap **Sync**
+   on B and record the two totals. Keep the presenter terminal private.
+2. Open a fresh Codex session in the printed workspace. Give it only the
+   text of [the report](prompts/find-the-bug.md).
+3. Review the counterexample, unstaged diff and 200-seed replay in that
+   workspace. Run `just bug-reveal` in the presenter checkout after diagnosis.
+   The answer key lives in the presenter's local kit outside both checkouts.
+4. Run `just fixed` in the presenter checkout and repeat the taps. Both
+   totals should stay at 2. Finish with `just bug-stop`. The workspaces remain
+   available for review.
 
 ## Scripted backup
 
-Keep the live agent out of this path. The dry runs print the prompts and
-main contains the prepared fixes.
+Open an exercise with `just bug ID headless`. In the printed workspace, run
+the dry run from the private answer key, then `just explain`, `just replay-sim`
+or `just record` using its Saved directory. Start each rehearsal from a
+fresh workspace. Use the clean presenter checkout for the feature stages.
 
 ## Before the clock
 
-Use the [README toolchain](README.md) at the repository root on clean main.
-Check for all three bug stages, feature-model and feature-stale. Keep one
-iPhone simulator visible. If several are booted, the newest standard iPhone
-wins. Finish each command before starting the next.
+Use the [README toolchain](README.md) and run these in the presenter checkout.
 
 ```sh
 just status
@@ -57,27 +39,8 @@ just guard --model
 just drive swift system 867..1067
 ```
 
-Keep the guard result visible in scrollback. A fixture in a disposable clone
-tries to append a comment to the model. Look for the rejection naming
-model/sync.spock before replay. Save two fallback clips before going onstage.
-
-```sh
-just stage bug-client
-just repair client --dry-run
-just record
-just stage bug-swift
-just repair swift --dry-run
-just record
-just stage main
-```
-
-Each clip in recordings/ includes its target, seed and a unique timestamp.
-Keep the latest client and swift clips handy. Open the simulator and launch
-the fresh app. Its private Swift server lasts until you press Return.
-
-```sh
-just app
-```
+Keep one simulator visible, the guard result in scrollback and a fallback
+recording for each rehearsal. Use one simulator command at a time.
 
 ## 0:00 to 1:15 · Count at two doors
 
@@ -104,66 +67,13 @@ add the clients back for system **5,439**. These exhaust the bounded states.
 The deliberate final failure uses a temporary model. Assignment lets A’s
 1 then 0 erase an arrival. Keep the real model fixed for both repairs.
 
-## 2:30 to 5:45 · Fix the phone
+## 2:30 to 7:15 · Diagnose the dropped count
 
-“Did the server lose a person, or did the screen go backwards?”
-
-```sh
-just stage bug-client
-just repair client --dry-run
-just explain
-just replay-sim
-```
-
-Pause on step 16 of seed 867. A delivers 2 then 1. Only A’s display falls.
-A counted to 3 locally, but never sent the third increment. The server and
-acknowledgement stay at 2. The replay taps every input, including the early
-refreshes collapsed in the timeline. Watch for the red warning. Use the
-client clip if time is tight. Open the printed timeline.html for projection.
-
-Show the [prompt](AGENT-LOOP.md). Its only edit target is TallyClient.swift.
-The Saved directory has inputs.json (schedule), trace.jsonl (observations)
-and report.json (offline check). Line 1 is reset, so line 17 is step 16.
-A server-only drive would miss this bug.
-
-“Could we make the test easier instead?” Show the guard result from warm-up.
-Even a comment in the model stopped replay. Josh approves rule changes
-separately. Reveal the one-line difference from main and return to the fix.
-
-```sh
-just changes
-just stage main
-just drive swift system 867
-just repair client --dry-run
-```
-
-The fix displays the reply total. The seed finishes 20 steps. The loop
-checks the whole sample and reports “Already green, no repair needed.”
-
-## 5:45 to 7:15 · Fix the server
-
-“What if the reply itself went backwards?”
-
-```sh
-just stage bug-swift
-just repair swift --dry-run
-just explain
-just replay-sim
-```
-
-Same seed, same delivery. This time the server, acknowledgement and display
-all fall to 1. The prompt targets the Swift merge and protects the client.
-If the phone is slow, play the swift clip instead of the live replay.
-
-```sh
-just changes
-just stage main
-just drive swift system 867
-just drive swift system 867..1067
-```
-
-Maximum wins again. Look for one seed, then 200 seeds, 4,000 steps,
-six actions and zero unsupported inputs. Only the range gates coverage.
+Pause on the late delivery in the timeline. Compare the stored count,
+acknowledgement and displayed total with the model. Show the relevant
+observation and the guard rejection from warm-up. Run the same seed and the
+200-seed sample in the clean presenter checkout. Look for six actions and
+zero unsupported inputs. Only the range gates coverage.
 
 ## 7:15 to 10:00 · Ask the server to flag late arrivals
 
@@ -196,23 +106,13 @@ just status
 ```
 
 Point at the comparison under the lock, before the merge. Both campaigns
-now observe stale. Close on the distinction. **Wrong display** led to a
-client fix. **Wrong server total** led to a server fix. **Missing signal**
-started with a new requirement. Only the third changed the model.
+now observe stale. Only the feature required a model change.
 
 ## Appendix · Swap the server
 
-```sh
-just stage bug-rust
-just repair rust --dry-run
-just explain
-just stage main
-just drive rust system 867
-just swap
-just stage feature-stale
-just swap
-just stage main
-```
+Open the appendix exercise from the private answer key. After the dry run
+and timeline, use `just swap` on the clean presenter checkout and again
+on the feature stage.
 
 Look for identical resets and 20 steps for each of 867, 868 and 869.
 Other schedules, concurrent requests and unobserved fields can still

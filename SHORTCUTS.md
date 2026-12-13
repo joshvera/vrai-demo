@@ -20,7 +20,7 @@ Sunday's [walkthrough](DEMO.md) uses the following limits.
 | A worker per connection and a five-second receive timeout | Only local demo clients are expected | Stalled or oversized requests can tie up workers or memory | Bound request sizes and concurrency before accepting untrusted traffic. |
 | One fixed burst of 32 overlapping submits from A and B | Keep the smoke test repeatable and independent of the driver | Snapshot and final maximum checks can miss other interleavings | Record invocation and response histories and check linearizability across schedules. |
 | Drive XCTest uses a serial in-process server | Exercise transport failures and malformed responses in isolation | Unit tests miss real process startup and concurrency | Run `just check`, `just swap` and the server checks below. |
-| Only Spock can supply the failing seed and trace. | A broken handshake can end before `done` | No offline trace check for such failures. The wrapper saves diagnostics and the command in `failures/<backend>-<model>-driver/`. | Fix the launch or protocol error and rerun. Use the full campaign command to reproduce coverage failures. |
+| Only Spock can supply the failing seed and trace. | A broken handshake can end before `done` | No offline trace check for such failures. The wrapper saves diagnostics and the command in `failures/report/<backend>-<model>-driver/`. | Fix the launch or protocol error and rerun. Use the full campaign command to reproduce coverage failures. |
 | One simulator hosts both devices and serializes network actions. Offline affects Sync. Deliver explicitly overrides it. | Give the presenter control of the order | No background drain, device isolation or lost replies. A failed manual delivery stays queued. | Test on separate devices and model reply loss before relying on automatic recovery. |
 
 ## Server checks
@@ -50,14 +50,10 @@ turn on Offline for A. Tap +, Sync, +, Sync. In [Network](docs/app.png)
 deliver A’s count 2 then 1, pause for the warning, then Sync B. A read
 clears the warning. Repeat on each stage with a fresh app.
 
-| Stage | A after deliveries | B after read |
-|---|---|---|
-| main | 2 → 2 | 2 |
-| bug-client | 2 → 1 | 2 |
-| bug-swift | 2 → 1 | 1 |
+Record both totals after the taps. On the clean comparison, both read 2.
 
 For the **full** saved system failure, follow [DEMO.md](DEMO.md). Stay on
-the matching stage. The UI test reads the saved inputs, starts both
+the workspace that produced the trace. The UI test reads the saved inputs, starts both
 devices offline via taps and uses + for increment, Sync for send and the
 matching Network row for Deliver or Drop. The replay-only Refresh and Retry
 buttons call TallyModel and then the same ClientCore operations as Drive.

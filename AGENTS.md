@@ -8,7 +8,14 @@ Vrai's Spock CLI checks the model and drives the real implementations.
 - `just spock check model/sync.spock --model system --no-cache` checks the
   bounded model. `just drive` exercises the real system. `just explain`
   compares the latest divergence with the model.
-- If the user reports a bug, follow the matching
-  [prompts/find-the-bug-*.md](prompts/README.md) on this checkout.
-  Match B's reading after Sync. Use the trace to diagnose it. Avoid Git
-  history, other branches and presenter notes.
+- For the [user report](prompts/find-the-bug.md), reproduce the delivery
+  order before editing. Check the bounded system model, then drive seed 867
+  with both the system and server models on the same backend. Use
+  `just explain` on the Saved directory. Compare the store, ack and
+  display at the first mismatch before inspecting implementation code.
+  Trace check exit 14 confirms a divergence. Startup errors do not.
+- Keep the model, driver, tests and saved evidence fixed. Leave the
+  implementation repair unstaged. Verify the failing seed, then drive
+  867..1067 and report coverage. If the environment blocks a check,
+  report the gap. List the files and commands you consulted and flag
+  anything that gave away the active fault before the trace did.

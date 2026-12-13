@@ -1,36 +1,20 @@
 # Repair one stale delivery
 
-Start clean at the working branch. Choose one pair and switch before
-running the command. See [DEMO.md](DEMO.md) for the offline presentation.
-
-| Branch | Rehearse | Repair target |
-|---|---|---|
-| `stage/bug-client` | `just repair client --dry-run` | `ClientCore/Sources/ClientCore/TallyClient.swift` |
-| `stage/bug-swift` | `just repair swift --dry-run` | `SwiftServer/Sources/SwiftServer/main.swift` |
-| `stage/bug-rust` | `just repair rust --dry-run` | `rust-server/src/main.rs` (appendix) |
-
-These are committed bugs. No flag activates them. If a bug branch is
-missing, `just seed client` creates it from the working revision
-and commits the one-line change. Substitute `swift` or `rust` as needed.
+Use this loop once you have diagnosed an implementation fault from
+evidence. The [user-driven exercise](DEMO.md#user-driven-path) begins
+with a report and a fresh workspace.
 
 Dry runs start a real system campaign, save a fresh failure under
 `failures/agent.*/campaign-0/` and run an offline trace check. The prompt
 includes the seed, ordered inputs, first mismatch, final three observations
-and replay command. The script stops before invoking Codex. Both Swift
-targets use `swift-system-seed867` in separate run directories.
-
-Seed 867 delivers A's 2 before 1. At step 16 (line 17 including reset),
-the server bug drops the total, acknowledgement and display to 1. With
-the client bug, the response and acknowledgement stay at 2. Only the
-display falls to 1. Use `just explain` for the timeline and `just replay-sim` for the phone
-before changing stages. Both accept the directory on the Saved line.
+and replay command. The script stops before invoking Codex. Use `just explain` for the timeline and `just replay-sim` for the phone.
+Both accept the directory on the Saved line.
 
 ## What the guard checks
 
 Josh approves contract changes. Start from an approved revision. The agent
-owns an unstaged edit to the one file in the table. The client campaign
-uses the Swift server. The loop clears `TALLY_DRIVE` to build the driver
-from this checkout.
+owns an unstaged edit to the diagnosed implementation file. The loop clears
+`TALLY_DRIVE` to build the driver from this checkout.
 
 Before the first campaign the loop records HEAD, the Git index and the
 working files, including untracked files. It fingerprints file contents
@@ -71,24 +55,13 @@ just guard --model
 just guard
 ```
 
-The base check uses the Swift bug with the old loop at da4931a. Removing
+The base check uses the old loop at da4931a. Removing
 `display` from the required fields leaves the model hash unchanged and
 reaches replay. The fixture exits 49 on its second call. The model check
 shows Sunday's rejected edit. The full check rejects forbidden edits and
-applies the prepared client and Swift fixes, one per seeded branch.
+applies prepared fixes in the disposable clone.
 
 ## Live repairs
 
-Run each pair separately with Codex access. Review and preserve the first
-edit before switching branches. Sunday's dry runs skip Codex and use the
-prepared fixes on main.
-
-```sh
-just stage bug-client
-just repair client
-```
-
-```sh
-just stage bug-swift
-just repair swift
-```
+In a workspace with a confirmed divergence, run `just repair TARGET` with
+Codex access. Review the unstaged change and its replay before leaving the workspace.
