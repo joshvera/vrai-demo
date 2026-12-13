@@ -1,14 +1,14 @@
 # Repair one stale delivery
 
 Use this loop once you have diagnosed an implementation fault from
-evidence. The [user-driven exercise](DEMO.md#user-driven-path) begins
+evidence. The [user-driven exercise](README.md#run-the-demo) begins
 with a report and a fresh workspace.
 
-Dry runs start a real system campaign, save a fresh failure under
-`failures/agent.*/campaign-0/` and run an offline trace check. The prompt
+The loop starts a system campaign, saves a fresh failure under
+`failures/agent.*/campaign-0/` and runs an offline trace check. The prompt
 includes the seed, ordered inputs, first mismatch, final three observations
-and replay command. The script stops before invoking Codex. Use `just explain` for the timeline and `just replay-sim` for the phone.
-Both accept the directory on the Saved line.
+and replay command. Pass the directory from the Saved line to `just explain`
+for the timeline.
 
 ## What the guard checks
 
@@ -58,7 +58,7 @@ just guard
 The base check uses the old loop at da4931a. Removing
 `display` from the required fields leaves the model hash unchanged and
 reaches replay. The fixture exits 49 on its second call. The model check
-shows Sunday's rejected edit. The full check rejects forbidden edits and
+shows a rejected edit to the model. The full check rejects forbidden edits and
 applies prepared fixes in the disposable clone.
 
 ## Live repairs

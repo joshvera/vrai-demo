@@ -64,11 +64,11 @@ spock +args:
 drive backend="swift" model="system" seeds="0..200" *options:
     unset SPOCK_DRIVE_SEED; TALLY_FAILURES="${TALLY_FAILURES:-failures/report}" ./run --backend "$1" --model "$2" --seeds "$3" "${@:4}"
 
-# Rehearse a targeted repair with --dry-run or let Codex apply it.
-repair target option="":
-    scripts/agent-loop.sh "$1" ${2:+"$2"}
+# Run a targeted repair with Codex after diagnosis.
+repair target:
+    scripts/agent-loop.sh "$1"
 
-# Exercise the repair guard in a disposable clone (--model for Sunday).
+# Exercise the repair guard in a disposable clone.
 guard option="":
     test -f scripts/check-repair-guard.sh || { echo 'Run this command in the presenter checkout.' >&2; exit 1; }
     scripts/check-repair-guard.sh ${1:+"$1"}
@@ -153,7 +153,7 @@ _session *args:
     test -f scripts/session.py || { echo 'Run this command in the presenter checkout.' >&2; exit 1; }
     python3 -B scripts/session.py "$@"
 
-# Check the three taps on a fresh launch. Pass the expected totals on A and B.
+# Run the walkthrough UI regression check with the expected totals on A and B.
 bug-taps a b:
     #!/usr/bin/env bash
     set -eu
@@ -176,15 +176,3 @@ swap:
 # Explain the latest divergence or a saved failure and write timeline.html.
 explain failure-dir="":
     python3 -B scripts/failure.py "$1"
-
-# Rehearse the opening taps on a fresh phone and Swift server.
-opening:
-    scripts/replay.sh opening
-
-# Tap a saved system failure in the simulator on the matching stage.
-replay-sim failure-dir="" delay="0.7":
-    scripts/replay.sh replay "$1" "$2"
-
-# Save a simulator replay as a local fallback video in recordings/.
-record failure-dir="" delay="0.7":
-    scripts/replay.sh record "$1" "$2"

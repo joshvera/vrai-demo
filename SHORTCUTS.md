@@ -1,16 +1,11 @@
 # Shortcuts
 
-Sunday's [walkthrough](DEMO.md) uses the following limits.
+The [walkthrough](DEMO.md) and developer checks have the following limits.
 
 | What | Why | Risk | Closes it |
 |---|---|---|---|
-| Both agent calls stop at the prompt. Replay uses the prepared fix on the starting branch. | Offline rehearsal | A branch switch could look like a fresh agent edit | Show the diff and call out the dry run. See the [live loop](AGENT-LOOP.md) for an actual edit. |
-| The guard beat uses a disposable fixture in place of Codex and shows the warm-up log. | Keep the phone sequence offline and avoid a cold build on stage | A prepared edit says nothing about live agent performance | Run the two [live repairs](AGENT-LOOP.md#live-repairs) separately with Codex access. |
-| The repair guard compares local files and the Git index at checkpoints. | Sunday uses a trusted checkout and tools | Temporary edits, compromised builds or a misleading in-scope edit can escape detection | Review the diff and replay in an isolated, clean environment before relying on an untrusted agent. |
-| The Rust swap is an appendix. | Keep ten minutes for developing through the model | Losing parity as the feature evolves | Run `just swap` on both the working branch and `stage/feature-stale`. |
+| The repair guard compares local files and the Git index at checkpoints. | The walkthrough uses a trusted checkout and tools | Temporary edits, compromised builds or a misleading in-scope edit can escape detection | Review the diff and replay in an isolated, clean environment before relying on an untrusted agent. |
 | The feature flags each late submit with an optional header. | Preserve the compact JSON and existing clients | No historical count or UI indicator. An old server looks like a fresh submit until a stale one arrives. | Require `stale` in both drives and compare full HTTP responses. Seed 867 exercises both cases. |
-| Replay adds Refresh and Retry buttons only during UI tests. | Sync would send newer work or retry when the driver only reads. | Two controls differ from manual use. | Compare every saved action with the taps and read the final server state. |
-| Recording follows the UI test’s start and finish messages. | Keep Xcode startup off the projector. | Simulator, automation or capture trouble can spoil a clip. | Play both local files before presenting and keep timeline.html ready. |
 | Effect operations are not driven per op; handler swaps are model bindings (`type Net = ...`) and the driver works at the action boundary | `spock trace drive` protocol 1 has no ops lines | The "real network as a handler" story is shown by explicit loss/reorder actions, not by an external handler | Ops in the drive protocol (F0022 next) |
 | Passing drive campaigns show observed conformance on sampled seeds, not substitution | Simulation obligations are Lean work, out of scope | Overclaiming in the demo script | Say "sampled conformance" on stage |
 | No persistence, auth, deployment, background sync, trace minimization, concurrent linearizability | Weekend scope | None for the demo | Later work |
@@ -30,47 +25,14 @@ bounded model sizes, trace fixtures, ClientCore, Drive, Rust tests, complete
 HTTP responses, overlapping submissions, four deterministic replays,
 timelines, guard fixtures and Swift/Rust parity. The historical guard
 fixture needs full Git history. Only the disposable clones substitute a
-fixture for Codex. The Sunday repair commands use dry runs.
+fixture for Codex.
 
-## Simulator rehearsal
-
-Use the [README toolchain](README.md). On main, run one command at a time.
+## Simulator checks
 
 ```sh
-just opening
 just smoke
 just smoke assign
-just app
 ```
 
-Opening checks the two-door sequence. The model smoke tests use a private
-Swift server and expect 2 → 2 and 2 → 1 respectively. The interactive app
-runs until you stop its server with Return. For a short manual comparison,
-turn on Offline for A. Tap +, Sync, +, Sync. In [Network](docs/app.png)
-deliver A’s count 2 then 1, pause for the warning, then Sync B. A read
-clears the warning. Repeat on each stage with a fresh app.
-
-Record both totals after the taps. On the clean comparison, both read 2.
-
-For the **full** saved system failure, follow [DEMO.md](DEMO.md). Stay on
-the workspace that produced the trace. The UI test reads the saved inputs, starts both
-devices offline via taps and uses + for increment, Sync for send and the
-matching Network row for Deliver or Drop. The replay-only Refresh and Retry
-buttons call TallyModel and then the same ClientCore operations as Drive.
-At step 9 a normal Sync would retry a dropped snapshot. The model asks for
-a read first. The test checks the displayed totals against saved observations,
-then the wrapper reads the private server. No recorded number is injected
-into the app. Direct server submissions have no phone equivalent.
-
-```sh
-just replay-sim
-just record
-just replay-sim '' 0.3
-```
-
-The empty directory argument selects the latest divergent report. Replace
-it with the printed failure directory to select another. The second argument
-is the added pause in seconds per input, default 0.7. XCTest also waits for
-controls and animations. The simulator ID stays fixed through recording.
-Videos in recordings/ are ignored by Git. Xcode diagnostics stay in
-build/phone.log. A recording only covers the simulator screen.
+The model smoke tests expect 2 → 2 and 2 → 1 respectively. Follow the
+[manual walkthrough](README.md) for the phone demo.
