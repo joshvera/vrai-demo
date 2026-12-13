@@ -57,9 +57,9 @@ spock +args:
 
 # Drive swift or rust with server or system, a seed or an exclusive range.
 drive backend="swift" model="system" seeds="0..200" *options:
-    unset SPOCK_DRIVE_SEED; ./run --backend "$1" --model "$2" --seeds "$3" "${@:4}"
+    unset SPOCK_DRIVE_SEED; TALLY_FAILURES="${TALLY_FAILURES:-failures/report}" ./run --backend "$1" --model "$2" --seeds "$3" "${@:4}"
 
-# Rehearse with --dry-run or let Codex repair client, swift or rust.
+# Rehearse a targeted repair with --dry-run or let Codex apply it.
 repair target option="":
     scripts/agent-loop.sh "$1" ${2:+"$2"}
 
@@ -67,7 +67,7 @@ repair target option="":
 guard option="":
     scripts/check-repair-guard.sh ${1:+"$1"}
 
-# Apply build/fix.patch under the repair guard. Pass client or server and the Saved directory.
+# Apply build/fix.patch to the diagnosed target under the repair guard.
 apply-fix target evidence:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -94,18 +94,18 @@ save-fix:
         *) echo "Expected only one unstaged Tally implementation edit. See just status." >&2; exit 1 ;;
     esac
 
-# Show the current branch, edits and local stages.
+# Show the current branch, edits and feature stages.
 status:
     git status --short --branch
-    git branch --list 'stage/*'
+    git branch --list 'stage/feature-*'
 
-# Switch a clean checkout to main, bug-client, bug-swift, bug-rust, feature-model or feature-stale.
+# Switch a clean checkout to main or a feature stage.
 stage name:
     #!/usr/bin/env bash
     set -eu
     case ${1#stage/} in
         main) branch=main ;;
-        bug-client|bug-swift|bug-rust|feature-model|feature-stale) branch=stage/${1#stage/} ;;
+        feature-model|feature-stale) branch=stage/${1#stage/} ;;
         *) echo 'Unknown stage. See just status.' >&2; exit 2 ;;
     esac
     edits=$(git status --porcelain --untracked-files=all)
@@ -119,10 +119,6 @@ stage name:
         git switch --no-guess "$branch"
     fi
 
-# Create a missing local bug stage from a clean working version.
-seed target:
-    scripts/seed-bug.sh "$1"
-
 # Show the current stage changes relative to main, or pass a stage to compare.
 changes base="main":
     git --no-pager diff --no-ext-diff "$1" --
@@ -131,22 +127,37 @@ changes base="main":
 app:
     scripts/app.sh
 
-# List the reports or launch client or server on port 8080.
-bug name="":
-    scripts/walkthrough.sh bug "$1"
+# Open a fresh exercise. Omit the ID to draw at random.
+bug id="" mode="":
+    just _session start "$1" "$2"
 
-# Repeat the three taps on clean main (client or server).
-fixed name:
-    scripts/walkthrough.sh fixed "$1"
+# Launch the clean presenter revision for comparison.
+fixed:
+    just _session fixed
 
-# Stop this checkout's walkthrough server and return to clean main.
+# Stop the active walkthrough and keep its workspace.
 bug-stop:
-    scripts/walkthrough.sh stop
+    just _session stop
 
-# Check the three taps on a freshly launched client, server or fixed demo.
-bug-taps expected:
-    case $1 in client|server|fixed) ;; *) echo "Expected client, server or fixed" >&2; exit 2 ;; esac
-    scripts/app-build.sh test -parallel-testing-enabled NO -only-testing:TallyUITests/ReplayTests/testWalkthrough TALLY_URL=http://127.0.0.1:8080 "TALLY_REPLAY=$1"
+# Read the presenter answer after the exercise.
+bug-reveal:
+    just _session reveal
+
+_session *args:
+    test -f scripts/session.py || { echo 'Run this command in the presenter checkout.' >&2; exit 1; }
+    python3 -B scripts/session.py "$@"
+
+# Check the three taps on a fresh launch. Pass the expected totals on A and B.
+bug-taps a b:
+    #!/usr/bin/env bash
+    set -eu
+    case $1,$2 in
+        1,2) scenario=client ;;
+        1,1) scenario=server ;;
+        2,2) scenario=fixed ;;
+        *) echo 'Unsupported walkthrough totals.' >&2; exit 2 ;;
+    esac
+    scripts/app-build.sh test -parallel-testing-enabled NO -only-testing:TallyUITests/ReplayTests/testWalkthrough TALLY_URL=http://127.0.0.1:8080 "TALLY_REPLAY=$scenario"
 
 # Run the simulator model tests with max or assign.
 smoke merge="max":

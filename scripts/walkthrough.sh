@@ -32,33 +32,10 @@ stop_server() {
     rm -f "$session"
 }
 
-if [[ $1 == stop ]]; then
-    stop_server
-    exec just stage main
-fi
-case $2 in
-    '') printf '%s\n' 'client  A falls from 2 to 1. B syncs and sees 2.' \
-                     'server  A falls from 2 to 1. B syncs and sees 1.'; exit ;;
-    client) stage=bug-client; step2="A's server total: 1  (the bug: it was 2)"; step3="B's server total: 2  (the server kept both)" ;;
-    server) stage=bug-swift; step2="A's server total: 1  (the bug: it was 2)"; step3="B's server total: 1  (the server lost one)" ;;
-    *) echo 'Choose client or server. See just bug.' >&2; exit 2 ;;
+case $1 in
+    stop) stop_server ;;
+    show)
+        export CLANG_MODULE_CACHE_PATH="$PWD/build/ModuleCache"
+        scripts/app.sh "$session" ;;
+    *) exit 2 ;;
 esac
-if [[ $1 == fixed ]]; then
-    stage=main
-    step2="A's server total: 2  (correct)"; step3="B's server total: 2  (correct)"
-fi
-just stage "$stage"
-stop_server
-scripts/app.sh "$session"
-cat <<EOF
-
-The app opens with A offline and two updates waiting in Network:
-Count 1 on the top row, Count 2 on the bottom row. Both server totals read 0.
-Leave the Offline switches and the + buttons alone.
-
-1. In Network, tap Deliver on the BOTTOM row (Count 2).   A's server total: 2
-2. Tap Deliver on the row that is left (Count 1).          $step2
-3. Tap Sync on Device B.                                   $step3
-
-To start over, run the same just command again. just bug-stop stops Tally and returns to main.
-EOF
