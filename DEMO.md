@@ -8,10 +8,16 @@ Where could a person disappear?”
 Start with the [README setup](README.md#from-the-repository-root), a clean
 checkout and port 8080 free. `just bug` lists both reports.
 
-1. Run `just bug client`. A has already queued two offline counts. Under
-   **Network**, tap **Deliver** for **Count 2**, wait for A to show 2,
-   then **Deliver** for **Count 1**. Pause on the red warning. A shows 1.
-   Tap **Sync** on B. B reads 2.
+1. Run `just bug client`. The app opens with A offline and two counts
+   waiting under **Network**: Count 1 on the top row, Count 2 on the bottom
+   row. Leave the Offline switches and **+** buttons alone.
+   - Tap **Deliver** on the **bottom** row (Count 2). A's server total: 2.
+   - Tap **Deliver** on the row that is left (Count 1). A's server total
+     falls to 1, with a red warning. That's the bug.
+   - Tap **Sync** on B. B's server total: 2, so the server kept both.
+
+   Delivering the top row first doesn't show the bug (the newer count
+   arrives last). To start over, run `just bug client` again.
 2. Open a fresh Claude or Codex session in this repository. Type exactly
    `Follow prompts/find-the-bug-client.md` or paste the
    [report](prompts/find-the-bug-client.md).
