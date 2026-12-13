@@ -39,20 +39,26 @@ fi
 case $2 in
     '') printf '%s\n' 'client  A falls from 2 to 1. B syncs and sees 2.' \
                      'server  A falls from 2 to 1. B syncs and sees 1.'; exit ;;
-    client) stage=bug-client; totals='A drops to 1. B reads 2.' ;;
-    server) stage=bug-swift; totals='A drops to 1. B reads 1.' ;;
+    client) stage=bug-client; step2="A's server total: 1  (the bug: it was 2)"; step3="B's server total: 2  (the server kept both)" ;;
+    server) stage=bug-swift; step2="A's server total: 1  (the bug: it was 2)"; step3="B's server total: 1  (the server lost one)" ;;
     *) echo 'Choose client or server. See just bug.' >&2; exit 2 ;;
 esac
 if [[ $1 == fixed ]]; then
     stage=main
-    totals='A stays at 2. B reads 2.'
+    step2="A's server total: 2  (correct)"; step3="B's server total: 2  (correct)"
 fi
 just stage "$stage"
 stop_server
 scripts/app.sh "$session"
-echo 'A is offline with two updates queued. In Network:'
-echo '1. Deliver Count 2. Wait for A to show 2.'
-echo '2. Deliver Count 1. Check A before the next tap.'
-echo '3. Tap Sync on B.'
-echo "$totals"
-echo 'Run just bug-stop to stop Tally and return to main.'
+cat <<EOF
+
+The app opens with A offline and two updates waiting in Network:
+Count 1 on the top row, Count 2 on the bottom row. Both server totals read 0.
+Leave the Offline switches and the + buttons alone.
+
+1. In Network, tap Deliver on the BOTTOM row (Count 2).   A's server total: 2
+2. Tap Deliver on the row that is left (Count 1).          $step2
+3. Tap Sync on Device B.                                   $step3
+
+To start over, run the same just command again. just bug-stop stops Tally and returns to main.
+EOF
