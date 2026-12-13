@@ -16,13 +16,13 @@ check server 'submissions and expected merge' 'loopback HTTP and backend'
 check system 'allowed transitions and fault schedule' 'ClientCore, loopback HTTP and backend'
 
 echo
-echo "Deliberate violation: replace maximum with assignment in a temporary copy."
+echo "Deliberate violation: alter the total in a temporary copy."
 mkdir -p failures
 work=$(mktemp -d failures/sizes.XXXXXXXX)
-trap 'rm -f "$work/assign.spock"; rmdir "$work"' EXIT
-sed 's/let merged = {old, c}.max();/let merged = c;/' model/sync.spock > "$work/assign.spock"
+trap 'rm -f "$work/altered.spock"; rmdir "$work"' EXIT
+sed 's/self.total + merged - old/self.total + merged/' model/sync.spock > "$work/altered.spock"
 status=0
-report=$("$SPOCK" check "$work/assign.spock" --model protocol --no-cache 2>&1) || status=$?
+report=$("$SPOCK" check "$work/altered.spock" --model protocol --no-cache 2>&1) || status=$?
 echo "$report"
 if [[ $status != 1 || $report != *"invariant State::exact_tally is violated"* ]]; then
     echo "Expected an exact_tally counterexample" >&2

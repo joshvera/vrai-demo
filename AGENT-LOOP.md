@@ -1,4 +1,4 @@
-# Repair one stale delivery
+# Repair a divergence
 
 Use this loop once you have diagnosed an implementation fault from
 evidence. The [user-driven exercise](README.md#run-the-demo) begins
@@ -55,9 +55,7 @@ just guard --model
 just guard
 ```
 
-The base check uses the old loop at da4931a. Removing
-`display` from the required fields leaves the model hash unchanged and
-reaches replay. The fixture exits 49 on its second call. The model check
+The base check uses the old loop at da4931a. The fixture exits 49 on its second call. The model check
 shows a rejected edit to the model. The full check rejects forbidden edits and
 applies prepared fixes in the disposable clone.
 
