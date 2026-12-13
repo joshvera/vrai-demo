@@ -20,12 +20,10 @@ _servers:
     swift build --package-path SwiftServer -c release
     cargo build --manifest-path rust-server/Cargo.toml --release --offline
 
-# Start a standalone loopback server on port 8080 (max or assign).
-serve backend="swift" merge="max": _servers
+# Start a standalone loopback server on port 8080.
+serve backend="swift": _servers
     #!/usr/bin/env bash
     set -eu
-    unset TALLY_BUG
-    case $2 in max) ;; assign) export TALLY_BUG=assign ;; *) exit 2 ;; esac
     case $1 in
         swift) exec SwiftServer/.build/release/SwiftServer --port 8080 ;;
         rust) exec rust-server/target/release/rust-server --port 8080 ;;
@@ -42,7 +40,6 @@ check: check-session _servers sizes fixtures
     swift test --package-path Drive
     cargo test --manifest-path rust-server/Cargo.toml --offline
     for backend in swift rust; do scripts/api-conformance.sh "$backend" && scripts/concurrency-smoke.sh "$backend" || exit 1; done
-    scripts/check-replay.sh
     just guard --base
     just guard
     just swap
@@ -165,9 +162,9 @@ bug-taps a b:
     esac
     scripts/app-build.sh test -parallel-testing-enabled NO -only-testing:TallyUITests/ReplayTests/testWalkthrough TALLY_URL=http://127.0.0.1:8080 "TALLY_REPLAY=$scenario"
 
-# Run the simulator model tests with max or assign.
-smoke merge="max":
-    case $1 in max) scripts/app-smoke.sh ;; assign) scripts/app-smoke.sh --bug assign ;; *) exit 2 ;; esac
+# Run the simulator model tests.
+smoke:
+    scripts/app-smoke.sh
 
 # Compare 200 system seeds and three full traces on Swift and Rust.
 swap:

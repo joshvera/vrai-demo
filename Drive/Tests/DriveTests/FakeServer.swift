@@ -3,7 +3,7 @@ import Foundation
 
 /// Serial, ephemeral IPv4 listener for the driver's HTTP requests only.
 final class FakeServer {
-    enum Mode { case correct, assign, malformed, unavailable }
+    enum Mode { case correct, malformed, unavailable }
     let baseURL: String
     private let source: DispatchSourceRead
 
@@ -87,7 +87,7 @@ final class FakeServer {
                   let fields = try? JSONDecoder().decode([String: Int].self, from: body),
                   fields.count == 2, let d = fields["device"], let c = fields["count"],
                   (0...1).contains(d), (0...3).contains(c) else { return bad }
-            counts[d] = mode == .assign ? c : max(counts[d], c)
+            counts[d] = max(counts[d], c)
         default: return response("404 Not Found", #"{"error":"not_found"}"#)
         }
         return response("200 OK", #"{"total":\#(counts[0] + counts[1]),"counts":[\#(counts[0]),\#(counts[1])]}"#)

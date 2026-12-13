@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-unset SPOCK_DRIVE_SEED TALLY_BUG TALLY_TRACES TALLY_DRIVE
+unset SPOCK_DRIVE_SEED TALLY_TRACES TALLY_DRIVE
 export SPOCK=${SPOCK:-"$PWD/.spock/bin/spock"}
 
 dry=false
@@ -47,7 +47,7 @@ print("If the model is wrong, stop and ask Josh to approve a separate contract c
 if target == "client":
     print(f"Edit only {file}. Fix ClientCore, leaving the server and driver unchanged.")
 else:
-    print(f"Edit only {file}. Fix the {backend} server merge. Preserve the optional TALLY_BUG=assign mode.")
+    print(f"Edit only {file}. Fix the {backend} server merge.")
 print(f"Seed {seed} (system), artifacts in {folder}")
 print("Inputs:", json.dumps(inputs, separators=(",", ":")))
 print(f"Failing step {outcome['line'] - 1} (trace line {outcome['line']}), report.json:", json.dumps(why))

@@ -49,9 +49,7 @@ class Failure:
         self.backend = meta.get("backend", self.folder.name.split("-")[0])
         if self.backend not in ("swift", "rust"):
             raise ValueError("Expected a swift or rust failure directory")
-        self.bug = meta.get("bug")
-        self.replay = shlex.join(["just", "drive", self.backend, self.model, str(self.seed),
-                                  *(["--bug", self.bug] if self.bug else [])])
+        self.replay = shlex.join(["just", "drive", self.backend, self.model, str(self.seed)])
 
     def summary(self) -> str:
         changes = []

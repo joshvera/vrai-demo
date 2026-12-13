@@ -34,7 +34,7 @@ submit() {
 check zero /state
 check zero /reset -X POST -H 'Content-Length: 0'
 submit a2 '{"device":0,"count":2}'
-submit a2 '{"device":0,"count":1}' # assignment drops the total here
+submit a2 '{"device":0,"count":1}'
 submit a2 '{"device":0,"count":2}'
 submit a2-b1 $' \r\n{ "count" : 1,\t"device" : 1 }\n'
 submit a2-b1 '{"device":0,"count":1}'

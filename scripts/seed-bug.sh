@@ -5,11 +5,11 @@ cd "$(dirname "$0")/.."
 case ${1-} in
     swift)
         file=SwiftServer/Sources/SwiftServer/main.swift
-        merge='counts[device] = assign ? count : max(counts[device], count)'
+        merge='counts[device] = max(counts[device], count)'
         assignment='counts[device] = count' ;;
     rust)
         file=rust-server/src/main.rs
-        merge='*old = if self.assign { count } else { count.max(*old) };'
+        merge='*old = count.max(*old);'
         assignment='*old = count;' ;;
     client)
         file=ClientCore/Sources/ClientCore/TallyClient.swift

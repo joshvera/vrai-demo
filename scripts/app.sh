@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-unset TALLY_BUG
 swift build --package-path SwiftServer -c release
 scripts/app-build.sh
 phone=$(scripts/phone.sh)

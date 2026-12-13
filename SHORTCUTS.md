@@ -22,8 +22,7 @@ The [walkthrough](DEMO.md) and developer checks have the following limits.
 
 Run `just check` on clean main. It builds both servers and covers the
 bounded model sizes, trace fixtures, ClientCore, Drive, Rust tests, complete
-HTTP responses, overlapping submissions, four deterministic replays,
-timelines, guard fixtures and Swift/Rust parity. The historical guard
+HTTP responses, overlapping submissions, guard fixtures and Swift/Rust parity. The historical guard
 fixture needs full Git history. Only the disposable clones substitute a
 fixture for Codex.
 
@@ -31,8 +30,7 @@ fixture for Codex.
 
 ```sh
 just smoke
-just smoke assign
 ```
 
-The model smoke tests expect 2 → 2 and 2 → 1 respectively. Follow the
+The model smoke tests expect 2 → 2. Follow the
 [manual walkthrough](README.md) for the phone demo.

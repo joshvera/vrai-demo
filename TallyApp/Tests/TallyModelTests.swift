@@ -7,10 +7,6 @@ final class TallyModelTests: XCTestCase {
     func testReorderedDeliveryAgainstSwiftServer() async throws {
         let environment = ProcessInfo.processInfo.environment
         let address = try XCTUnwrap(environment["TALLY_SMOKE_URL"])
-        let merge = try XCTUnwrap(environment["TALLY_SMOKE_MERGE"])
-        guard ["max", "assign"].contains(merge) else {
-            return XCTFail("Use scripts/app-smoke.sh [--bug assign] to start an isolated server")
-        }
         let model = try TallyModel(address: address)
         let a = model.client(.a)
         let b = model.client(.b)
@@ -36,11 +32,11 @@ final class TallyModelTests: XCTestCase {
         XCTAssertNil(model.errorMessage)
         XCTAssertTrue(model.queue.isEmpty)
         XCTAssertEqual(a.local, 2)
-        XCTAssertEqual(a.display, merge == "assign" ? 1 : 2)
+        XCTAssertEqual(a.display, 2)
         XCTAssertEqual(a.ack, a.display)
-        XCTAssertEqual(model.lastDrop?.from, merge == "assign" ? 2 : nil)
+        XCTAssertEqual(model.lastDrop?.from, nil)
         XCTAssertEqual(b.display, 0, "A's replies must not update B")
-        print("SwiftServer \(merge): A delivered 2 then 1, totals \(peak) -> \(a.display)")
+        print("SwiftServer: A delivered 2 then 1, totals \(peak) -> \(a.display)")
         await model.sync(.b)
         XCTAssertNil(model.errorMessage)
         XCTAssertEqual(b.display, a.display, "GET /state must agree with the last delivery")
@@ -48,7 +44,7 @@ final class TallyModelTests: XCTestCase {
         model.setOffline(false, for: .a)
         await model.sync(.a)
         XCTAssertNil(model.errorMessage)
-        XCTAssertEqual(a.display, 2, "Retry should repair the stale assignment")
+        XCTAssertEqual(a.display, 2, "Retry should retain the total")
         XCTAssertTrue(b.increment())
         await model.sync(.b)
         XCTAssertNil(model.errorMessage)

@@ -11,7 +11,6 @@ use http::{Error, Request};
 
 struct Tally {
     counts: Mutex<[u8; 2]>,
-    assign: bool,
 }
 
 impl Tally {
@@ -22,7 +21,7 @@ impl Tally {
             Request::Reset => *counts = [0, 0],
             Request::Submit { device, count } => {
                 let old = counts.get_mut(device).ok_or(Error::BadRequest)?;
-                *old = if self.assign { count } else { count.max(*old) };
+                *old = count.max(*old);
             }
         }
         Ok(*counts)
@@ -57,7 +56,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port()?))?;
     let tally = Arc::new(Tally {
         counts: Mutex::new([0, 0]),
-        assign: env::var("TALLY_BUG").as_deref() == Ok("assign"),
     });
     for connection in listener.incoming() {
         let stream = connection?;
@@ -76,19 +74,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reordered_submissions_keep_the_peak_unless_assignment_is_enabled() {
-        for (assign, expected) in [(false, [2, 3]), (true, [1, 3])] {
-            let tally = Tally {
-                counts: Mutex::new([0, 0]),
-                assign,
-            };
-            let submit = |device, count| tally.apply(Request::Submit { device, count });
-            assert_eq!(submit(1, 3), Ok([0, 3]));
-            assert_eq!(submit(0, 2), Ok([2, 3]));
-            assert_eq!(submit(0, 1), Ok(expected));
-            assert_eq!(tally.apply(Request::State), Ok(expected));
-            assert_eq!(tally.apply(Request::Reset), Ok([0, 0]));
-        }
+    fn reordered_submissions_keep_the_peak() {
+        let tally = Tally { counts: Mutex::new([0, 0]) };
+        let submit = |device, count| tally.apply(Request::Submit { device, count });
+        assert_eq!(submit(1, 3), Ok([0, 3]));
+        assert_eq!(submit(0, 2), Ok([2, 3]));
+        assert_eq!(submit(0, 1), Ok([2, 3]));
+        assert_eq!(tally.apply(Request::State), Ok([2, 3]));
+        assert_eq!(tally.apply(Request::Reset), Ok([0, 0]));
     }
 
     #[test]

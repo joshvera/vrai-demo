@@ -86,56 +86,6 @@ final class CampaignTests: XCTestCase {
         XCTAssertEqual(done.failure, "coverage")
     }
 
-    func testAssignmentSavesReproducibleStaleDelivery() throws {
-        let server = try FakeServer(.assign)
-        defer { withExtendedLifetime(server) {} }
-        let keep = ProcessInfo.processInfo.environment["TALLY_KEEP_FAILURES"] == "1"
-        let output = root.appending(path: keep ? "failures" : "Drive/.build/\(UUID().uuidString)")
-        defer { if !keep { try? FileManager.default.removeItem(at: output) } }
-        let folder = output.appending(path: "swift-system-seed867")
-
-        func run(replay: Bool) throws -> Report {
-            let process = Process()
-            process.currentDirectoryURL = root
-            process.executableURL = root.appending(path: "run")
-            var environment = ProcessInfo.processInfo.environment
-            environment["TALLY_DRIVE"] = driver.path
-            environment["TALLY_FAILURES"] = output.path
-            environment["SPOCK_DRIVE_SEED"] = replay ? "867" : nil
-            process.environment = environment
-            let args = ["--backend", "swift", "--model", "system", "--base-url", server.baseURL, "--bug", "assign"]
-            process.arguments = replay ? args : args + ["--seeds", "867..967"]
-            let stdout = Pipe()
-            process.standardOutput = stdout
-            try process.run()
-            let text = String(decoding: stdout.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            process.waitUntilExit()
-            print("assign system exit \(process.terminationStatus)", text.split(separator: "\n").suffix(2).joined(separator: "\n"))
-            XCTAssertEqual(process.terminationStatus, 14)
-            XCTAssertTrue(text.contains("just drive swift system 867 --base-url \(server.baseURL) --bug assign"))
-            return try JSONDecoder().decode(Report.self, from: Data(contentsOf: folder.appending(path: "done.json")))
-        }
-
-        let done = try run(replay: false)
-        XCTAssertEqual(done.failure, "conformance")
-        XCTAssertEqual(done.seed, 867)
-        XCTAssertEqual(done.step, 16)
-        XCTAssertEqual(try String(contentsOf: folder.appending(path: "seed"), encoding: .utf8), "867\n")
-        XCTAssertEqual(try String(contentsOf: folder.appending(path: "trace.jsonl"), encoding: .utf8), done.trace)
-        struct Input: Decodable { let action: String; let args: [Int] }
-        let inputs = try JSONDecoder().decode([Input].self, from: Data(contentsOf: folder.appending(path: "inputs.json")))
-        XCTAssertEqual(inputs.last?.action, "State::deliver")
-        XCTAssertEqual(inputs.last?.args, [0, 1])
-        struct Check: Decodable {
-            struct Outcome: Decodable { let kind: String; let line: Int }
-            let outcome: Outcome
-        }
-        let check = try JSONDecoder().decode(Check.self, from: Data(contentsOf: folder.appending(path: "report.json")))
-        XCTAssertEqual(check.outcome.kind, "diverges")
-        XCTAssertEqual(check.outcome.line, 17)
-        XCTAssertEqual(try run(replay: true).trace, done.trace)
-    }
-
     func testEarlyEOFRecordsDiagnosticsWithoutInventingADonePayload() throws {
         let output = root.appending(path: "Drive/.build/\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: output) }

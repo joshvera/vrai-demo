@@ -83,14 +83,3 @@ the commands require named fields. Protocol and server share the arbitrary
 submission model. System uses the lossy model. FIFO instead delivers only the
 oldest message globally and never drops.
 
-## Rehearsal
-
-A single seed omits campaign coverage gates. On working main, assignment
-reproduces the 2 to 1 drop at step 16 (expected exit 14). The hand-written
-bug fixture isolates the same stale delivery in six actions.
-
-```sh
-just drive swift system 867 --bug assign
-just explain
-just fixtures
-```

@@ -40,18 +40,13 @@ def stop_backend(process: subprocess.Popen) -> None:
             process.wait()
 
 
-def start_backend(backend: str, bug: str | None) -> tuple[subprocess.Popen, str]:
+def start_backend(backend: str) -> tuple[subprocess.Popen, str]:
     executable = backend_binary(backend)
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     command = [str(executable), "--port", str(port)]
-    # Keep a shell's TALLY_BUG setting out of ordinary campaigns and replays.
-    env = os.environ.copy()
-    env.pop("TALLY_BUG", None)
-    if bug:
-        env["TALLY_BUG"] = bug
-    process = subprocess.Popen(command, stdout=sys.stderr, env=env)
+    process = subprocess.Popen(command, stdout=sys.stderr)
     try:
         deadline = time.monotonic() + 5
         while process.poll() is None and time.monotonic() < deadline:
@@ -97,7 +92,7 @@ def save_failure(args: argparse.Namespace, done: dict, spock: str) -> None:
         (folder / f"{key}.json").write_text(json.dumps(value, indent=2) + "\n")
     if seed is not None:
         (folder / "seed").write_text(f"{seed}\n")
-    metadata = {"backend": args.backend, "bug": args.bug}
+    metadata = {"backend": args.backend}
     (folder / "run.json").write_text(json.dumps(metadata) + "\n")
     trace = folder / "trace.jsonl"
     trace.write_text(done.get("trace", ""))
@@ -109,8 +104,6 @@ def save_failure(args: argparse.Namespace, done: dict, spock: str) -> None:
     options = []
     if args.base_url:
         options += ["--base-url", args.base_url]
-    if args.bug:
-        options += ["--bug", args.bug]
     replay = ["just", "drive", args.backend, args.model]
     if seed is not None:
         print(shlex.join([*replay, str(seed), *options]))
@@ -124,7 +117,6 @@ def main() -> int:
     parser.add_argument("--model", choices=["server", "system"], required=True)
     parser.add_argument("--seeds", default="0..100", help="A..B (exclusive end) or N. SPOCK_DRIVE_SEED overrides.")
     parser.add_argument("--base-url", help="Use an already-running exclusive server, reset for each seed.")
-    parser.add_argument("--bug", choices=["assign"], help="With --base-url, the server must already run in this mode.")
     args = parser.parse_args()
     os.chdir(Path(__file__).resolve().parent)
     spock = os.environ.setdefault("SPOCK", str(Path(__file__).resolve().parent / ".spock/bin/spock"))
@@ -136,9 +128,7 @@ def main() -> int:
     try:
         url = args.base_url
         if not url:
-            server, url = start_backend(args.backend, args.bug)
-        elif args.bug:
-            print(f"Using external server, assuming --bug {args.bug} is already enabled.", file=sys.stderr)
+            server, url = start_backend(args.backend)
         result = subprocess.run([driver, "--base-url", url, "--model", args.model, "--seeds", args.seeds],
                                 capture_output=True, text=True)
     finally:

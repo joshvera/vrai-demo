@@ -4,7 +4,6 @@ import os
 
 struct Tally: Sendable {
     private let storage = OSAllocatedUnfairLock(initialState: [0, 0])
-    let assign: Bool
 
     func apply(_ request: Request) -> [Int] {
         storage.withLock { counts in
@@ -12,7 +11,7 @@ struct Tally: Sendable {
             case .state: break
             case .reset: counts = [0, 0]
             case let .submit(device, count):
-                counts[device] = assign ? count : max(counts[device], count)
+                counts[device] = max(counts[device], count)
             }
             return counts
         }
@@ -82,7 +81,7 @@ let bound = withUnsafePointer(to: &address) { pointer in
 guard bound == 0, listen(listener, SOMAXCONN) == 0 else {
     stop("listen failed: \(String(cString: strerror(errno)))")
 }
-let tally = Tally(assign: ProcessInfo.processInfo.environment["TALLY_BUG"] == "assign")
+let tally = Tally()
 while true {
     let client = accept(listener, nil, nil)
     if client < 0 {
